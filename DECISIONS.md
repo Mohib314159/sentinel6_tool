@@ -46,3 +46,11 @@ What, why, and what was rejected. Newest at the bottom.
 - **Filter outputs exist only where every sample under the kernel exists.** Rejected: rescaling at the edges, which moves a straight ramp by up to 0.55 gate.
 - **`MULTI_PEAK` is a weak quality rule as it stands.** It fires on about half of ordinary ocean echoes. The quality rule needs a better score, chosen on development passes.
 - **Checked by the lead:** the predicted -1/4 and -3/8 gate shifts on a triangular echo, recomputed without using the package.
+
+## 2026-12-25: gate axis settled, gap to L2 explained, passes chosen
+
+- **Range formula:** `range = tracker_range_calibrated + (gate - 256) * c / (2 * 790 MHz)`, gates from 0. Sources by section are in `docs/research/L1B_CONVENTIONS.md`.
+- **Tested with no freedom left.** The product's simple OCOG retracker was recomputed from 63,240 raw echoes. A free fit gives reference gate 256.0000000 and 790.0000000 MHz, and no echo is more than 4e-7 gate away (`scripts/check_ocog.py`, written separately from the agent's version). This replaces the half-power fit above. Its 0.8% came from that method, not from the spacing.
+- **Why the 50% crossing is shorter than L2.** The product's physical model puts its epoch at 84.22% of the peak, not 50% (sources in `docs/research/LITERATURE_AND_DESIGN.md`). A simple echo model with that level gives about -51 cm at 2.4 m wave height, and real F06 echoes gave the same. The gap grows with wave height by about 15 cm per metre. It is a definition difference and is reported as a curve, not corrected away.
+- **Two official ranges:** `range_ocean_nr` has a known constant error of about -4 mm in this baseline (Product Notice v10C, section 5.4), so `range_ocean` is the main comparator.
+- **Passes chosen before any of their echoes were opened,** from published wave heights only: `scripts/survey_passes.py`, `scripts/select_passes.py`, `data/selection/`. 8 development, 12 test, four half-years, no shared ground track. `scripts/fetch_passes.py` refuses to fetch test echoes until the pre-registration is committed.
