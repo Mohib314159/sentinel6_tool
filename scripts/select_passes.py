@@ -60,8 +60,22 @@ def main() -> None:
     for h, split in zip(halves, best_split, strict=True):
         for i, r in enumerate(chosen[h]):
             role = "test" if i in split else "development"
-            out.append({"role": role} | {k: r[k] for k in (
-                "half", "cycle", "pass", "start", "usable", "swh_median_m", "l1b_id", "l2_id")})
+            out.append(
+                {"role": role}
+                | {
+                    k: r[k]
+                    for k in (
+                        "half",
+                        "cycle",
+                        "pass",
+                        "start",
+                        "usable",
+                        "swh_median_m",
+                        "l1b_id",
+                        "l2_id",
+                    )
+                }
+            )
     out.sort(key=lambda r: (r["role"], r["start"]))
     with open(OUT, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(out[0]))
@@ -70,11 +84,20 @@ def main() -> None:
     by_id = {r["l2_id"]: r for r in rows}
     for role in ("development", "test"):
         mine = [r for r in out if r["role"] == role]
-        print(f"{role}: {len(mine)} passes, {len({r['cycle'] for r in mine})} cycles, "
-              f"{sum(int(r['usable']) for r in mine)} usable echoes")
-        print("  passes covering each band:", dict(zip(
-            [f"{a:g}-{b:g} m" for a, b in BANDS_M],
-            sum(covers(by_id[r["l2_id"]]) for r in mine).tolist(), strict=True)))
+        print(
+            f"{role}: {len(mine)} passes, {len({r['cycle'] for r in mine})} cycles, "
+            f"{sum(int(r['usable']) for r in mine)} usable echoes"
+        )
+        print(
+            "  passes covering each band:",
+            dict(
+                zip(
+                    [f"{a:g}-{b:g} m" for a, b in BANDS_M],
+                    sum(covers(by_id[r["l2_id"]]) for r in mine).tolist(),
+                    strict=True,
+                )
+            ),
+        )
 
 
 if __name__ == "__main__":

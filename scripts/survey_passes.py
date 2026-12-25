@@ -81,15 +81,19 @@ def main() -> None:
         if not isinstance(got, Downloaded):
             print("FAILED", r["l2_id"], got)
             continue
-        out.append({k: r[k] for k in ("half", "cycle", "pass", "start", "l1b_id", "l2_id")}
-                   | survey(got.path))
+        out.append(
+            {k: r[k] for k in ("half", "cycle", "pass", "start", "l1b_id", "l2_id")}
+            | survey(got.path)
+        )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(out[0]))
         writer.writeheader()
         writer.writerows(out)
     total = sum(np.array([o[f"swh_{a:.1f}"] for a in EDGES_M[:-1]]) for o in out)
-    print(f"{len(out)} of {len(rows)} passes surveyed, {sum(o['usable'] for o in out)} usable echoes")
+    print(
+        f"{len(out)} of {len(rows)} passes surveyed, {sum(o['usable'] for o in out)} usable echoes"
+    )
     for a, n in zip(EDGES_M[:-1], total, strict=True):
         passes = sum(o[f"swh_{a:.1f}"] >= 200 for o in out)
         print(f"  {a:4.1f} m  {n:8d} echoes, {passes:3d} passes with 200 or more")

@@ -54,3 +54,15 @@ What, why, and what was rejected. Newest at the bottom.
 - **Why the 50% crossing is shorter than L2.** The product's physical model puts its epoch at 84.22% of the peak, not 50% (sources in `docs/research/LITERATURE_AND_DESIGN.md`). A simple echo model with that level gives about -51 cm at 2.4 m wave height, and real F06 echoes gave the same. The gap grows with wave height by about 15 cm per metre. It is a definition difference and is reported as a curve, not corrected away.
 - **Two official ranges:** `range_ocean_nr` has a known constant error of about -4 mm in this baseline (Product Notice v10C, section 5.4), so `range_ocean` is the main comparator.
 - **Passes chosen before any of their echoes were opened,** from published wave heights only: `scripts/survey_passes.py`, `scripts/select_passes.py`, `data/selection/`. 8 development, 12 test, four half-years, no shared ground track. `scripts/fetch_passes.py` refuses to fetch test echoes until the pre-registration is committed.
+
+## 2026-12-25: what the development passes decided
+
+Eight development passes, 324,000 open-ocean echoes. These are tuning numbers, not results.
+
+- **Peak rule: the highest peak is the main rule.** The brief's rule, the first peak above half of the highest, is kept as a second, equal arm. The choice was made on unsmoothed echoes only, so it cannot favour smoothing. From 1 m wave height upwards the highest peak gives fewer jumps in every band; at 6 to 8 m, 8% of echoes jump by more than 30 cm against 39%. Below 1 m the first-peak rule is better, and that is reported too.
+- **Population is defined by place, not by the echo:** open ocean, 20 km from land, no sea ice. L2's own 20 Hz quality flag is an outlier filter on the L2 answer, so screening on it would flatter every comparison. It is used only where a difference from L2 is taken, and the result is repeated without it.
+- **Wave height for binning is a running median over 21 records,** because a single L2 wave height shares its error with the range from the same echo. The wave-model height is the independent repeat.
+- **Repeatability is measured without L2,** from neighbouring values of altitude minus range minus mean sea surface.
+- **Quality rule: compare an echo's edge width with the median of its neighbours.** Chosen from nine scores. The obvious score, how far smoothing moves the answer, threw away far more rough-sea echoes and is kept as the counter-example. The best-scoring one used the range itself and was rejected as circular.
+- **Rejected as a quality rule:** `MULTI_PEAK`, which flags nearly every rough-sea echo.
+- An agent's file search opened one L2 file outside the study (cycle 118 pass 57, counts only). It is not a study pass.

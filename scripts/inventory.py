@@ -35,8 +35,21 @@ L1B_RE = re.compile(
 L2_RE = re.compile(rf"^S6A_P4_2__HR_STD__NT_(?P<cycle>\d{{3}})_(?P<pass>\d{{3}})_{STAMP}_{STAMP}_")
 
 FIELDS = [
-    "cycle", "pass", "start", "end", "l1b_id", "l2_id", "l1b_url", "l2_url", "l1b_mb", "l2_mb",
-    "l1b_created", "time_overlap_s", "dup_count", "l1b_md5", "l2_md5",
+    "cycle",
+    "pass",
+    "start",
+    "end",
+    "l1b_id",
+    "l2_id",
+    "l1b_url",
+    "l2_url",
+    "l1b_mb",
+    "l2_mb",
+    "l1b_created",
+    "time_overlap_s",
+    "dup_count",
+    "l1b_md5",
+    "l2_md5",
 ]
 
 Key = tuple[int, int]
@@ -95,8 +108,13 @@ def parse_item(level: str, item: dict[str, Any]) -> Granule | None:
     match = (L1B_RE if level == "l1b" else L2_RE).match(gid)
     suffix = ".measurement.nc" if level == "l1b" else ".nc"
     url = next(
-        (r["URL"] for r in umm.get("RelatedUrls", [])
-         if r.get("Type") == "GET DATA" and r["URL"].startswith("https://") and r["URL"].endswith(suffix)),
+        (
+            r["URL"]
+            for r in umm.get("RelatedUrls", [])
+            if r.get("Type") == "GET DATA"
+            and r["URL"].startswith("https://")
+            and r["URL"].endswith(suffix)
+        ),
         "",
     )
     if not match or not url:
@@ -120,12 +138,14 @@ def parse_item(level: str, item: dict[str, Any]) -> Granule | None:
 
 def query_window(level: str, start: datetime, end: datetime) -> tuple[str, list[Granule], int]:
     """Page through one collection for one time window."""
-    params = urllib.parse.urlencode({
-        "collection_concept_id": COLLECTIONS[level],
-        "temporal": f"{iso(start)},{iso(end)}",
-        "page_size": PAGE_SIZE,
-        "sort_key": "start_date",
-    })
+    params = urllib.parse.urlencode(
+        {
+            "collection_concept_id": COLLECTIONS[level],
+            "temporal": f"{iso(start)},{iso(end)}",
+            "page_size": PAGE_SIZE,
+            "sort_key": "start_date",
+        }
+    )
     granules: list[Granule] = []
     skipped = 0
     token: str | None = None
@@ -185,10 +205,18 @@ def write_csv(path: Path, fields: list[str], rows: list[dict[str, Any]]) -> Path
 def main() -> int:
     """Query, pair, write the CSV files and print a summary."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--start", action="append", help="UTC start, inclusive; repeatable (default 2024-01-01)")
-    parser.add_argument("--end", action="append", help="UTC end, exclusive; one per --start (default 2024-01-11)")
-    parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "data" / "inventory")
-    parser.add_argument("--workers", type=int, default=MAX_WORKERS, choices=range(1, MAX_WORKERS + 1))
+    parser.add_argument(
+        "--start", action="append", help="UTC start, inclusive; repeatable (default 2024-01-01)"
+    )
+    parser.add_argument(
+        "--end", action="append", help="UTC end, exclusive; one per --start (default 2024-01-11)"
+    )
+    parser.add_argument(
+        "--out", type=Path, default=Path(__file__).resolve().parents[1] / "data" / "inventory"
+    )
+    parser.add_argument(
+        "--workers", type=int, default=MAX_WORKERS, choices=range(1, MAX_WORKERS + 1)
+    )
     args = parser.parse_args()
     starts = args.start or ["2024-01-01"]
     ends = args.end or ["2024-01-11"]
@@ -202,8 +230,12 @@ def main() -> int:
     skipped = 0
     began = time.monotonic()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        jobs = [pool.submit(query_window, level, *w)
-                for start, end in ranges for w in windows(start, end) for level in COLLECTIONS]
+        jobs = [
+            pool.submit(query_window, level, *w)
+            for start, end in ranges
+            for w in windows(start, end)
+            for level in COLLECTIONS
+        ]
         for job in jobs:
             level, granules, bad = job.result()
             skipped += bad
@@ -224,35 +256,72 @@ def main() -> int:
             if len(items) > 1:
                 counts[f"dup_{level}"] += 1
                 duplicates += [
-                    {"cycle": key[0], "pass": key[1], "level": level, "id": g.gid, "created": iso(g.created),
-                     "start": iso(g.start), "end": iso(g.end), "url": g.url, "preferred": int(i == 0)}
+                    {
+                        "cycle": key[0],
+                        "pass": key[1],
+                        "level": level,
+                        "id": g.gid,
+                        "created": iso(g.created),
+                        "start": iso(g.start),
+                        "end": iso(g.end),
+                        "url": g.url,
+                        "preferred": int(i == 0),
+                    }
                     for i, g in enumerate(items)
                 ]
         if not ones or not twos:
             level, items = ("l1b", ones) if ones else ("l2", twos)
             counts[f"unmatched_{level}"] += 1
-            unmatched.append({"cycle": key[0], "pass": key[1], "level": level, "id": items[0].gid,
-                              "start": iso(items[0].start), "end": iso(items[0].end), "url": items[0].url})
+            unmatched.append(
+                {
+                    "cycle": key[0],
+                    "pass": key[1],
+                    "level": level,
+                    "id": items[0].gid,
+                    "start": iso(items[0].start),
+                    "end": iso(items[0].end),
+                    "url": items[0].url,
+                }
+            )
             continue
         a = ones[0]
         b = max(twos, key=lambda g: (overlap_s(a, g), g.created))
         shared = overlap_s(a, b)
         if shared < 0.9 * (a.end - a.start).total_seconds():
             counts["low_overlap"] += 1
-        rows.append({
-            "cycle": key[0], "pass": key[1], "start": iso(a.start), "end": iso(a.end),
-            "l1b_id": a.gid, "l2_id": b.gid, "l1b_url": a.url, "l2_url": b.url,
-            "l1b_mb": a.mb, "l2_mb": b.mb, "l1b_created": iso(a.created),
-            "time_overlap_s": round(shared, 1), "dup_count": len(ones), "l1b_md5": a.md5, "l2_md5": b.md5,
-        })
+        rows.append(
+            {
+                "cycle": key[0],
+                "pass": key[1],
+                "start": iso(a.start),
+                "end": iso(a.end),
+                "l1b_id": a.gid,
+                "l2_id": b.gid,
+                "l1b_url": a.url,
+                "l2_url": b.url,
+                "l1b_mb": a.mb,
+                "l2_mb": b.mb,
+                "l1b_created": iso(a.created),
+                "time_overlap_s": round(shared, 1),
+                "dup_count": len(ones),
+                "l1b_md5": a.md5,
+                "l2_md5": b.md5,
+            }
+        )
 
     args.out.mkdir(parents=True, exist_ok=True)
     written = [
         write_csv(args.out / "pairs.csv", FIELDS, rows),
-        write_csv(args.out / "unmatched.csv",
-                  ["cycle", "pass", "level", "id", "start", "end", "url"], unmatched),
-        write_csv(args.out / "duplicates.csv",
-                  ["cycle", "pass", "level", "id", "created", "start", "end", "url", "preferred"], duplicates),
+        write_csv(
+            args.out / "unmatched.csv",
+            ["cycle", "pass", "level", "id", "start", "end", "url"],
+            unmatched,
+        ),
+        write_csv(
+            args.out / "duplicates.csv",
+            ["cycle", "pass", "level", "id", "created", "start", "end", "url", "preferred"],
+            duplicates,
+        ),
     ]
     print(f"ranges: {', '.join(f'[{iso(s)}, {iso(e)})' for s, e in ranges)}")
     print(f"granules fetched: L1B {len(found['l1b'])}, L2 {len(found['l2'])}, unparsed {skipped}")

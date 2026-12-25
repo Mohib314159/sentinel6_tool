@@ -35,8 +35,10 @@ def main() -> None:
         index = np.flatnonzero(ok)
         power = np.ma.filled(a["power_waveform"][index, :], 0).astype("f8")
         epoch_s = column(b, "epoch_ocean")[index]
-        expected = 1 / (int(f1["global/ku/range_oversampling_factor"][...])
-                        * float(np.nanmedian(column(a, "altimeter_clock"))))
+        expected = 1 / (
+            int(f1["global/ku/range_oversampling_factor"][...])
+            * float(np.nanmedian(column(a, "altimeter_clock")))
+        )
     power /= power.max(axis=1, keepdims=True)
     row = np.arange(index.size)
     before_peak = np.arange(power.shape[1]) < power.argmax(axis=1)[:, None]
@@ -53,8 +55,10 @@ def main() -> None:
     print(f"epoch spans {lo:.1f} to {hi:.1f} gates (1st to 99th percentile)")
     print(f"spacing from the file   {expected * 1e9:.5f} ns")
     print(f"spacing from the echoes {1e9 / slope:.5f} ns, ratio {1 / slope / expected:.4f}")
-    print(f"crossing when epoch is 0: gate {intercept:.2f} (reference gate 256, less the offset "
-          "between a half-power crossing and the epoch)")
+    print(
+        f"crossing when epoch is 0: gate {intercept:.2f} (reference gate 256, less the offset "
+        "between a half-power crossing and the epoch)"
+    )
 
 
 if __name__ == "__main__":

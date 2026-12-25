@@ -25,8 +25,14 @@ def test_schema_and_manifest(fixture_file, tmp_path, capsys):
     out = tmp_path / "schema.json"
     assert cli.main(["schema", str(fixture_file), "--json", str(out)]) == 0
     assert "fixture_power" in json.loads(out.read_text())["root"]["variables"]
-    args = ["manifest", str(fixture_file), "--out", str(tmp_path / "m.json"),
-            "--source-url", "https://example.invalid/fixture.nc"]
+    args = [
+        "manifest",
+        str(fixture_file),
+        "--out",
+        str(tmp_path / "m.json"),
+        "--source-url",
+        "https://example.invalid/fixture.nc",
+    ]
     for name in ("collection", "concept-id", "doi", "version", "citation"):
         args += [f"--{name}", "fixture"]
     with pytest.raises(SystemExit) as usage:

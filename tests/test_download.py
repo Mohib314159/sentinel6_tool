@@ -50,8 +50,15 @@ def server():
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch, tmp_path):
-    for name in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
-                 "all_proxy", "EARTHDATA_TOKEN"):
+    for name in (
+        "http_proxy",
+        "https_proxy",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "all_proxy",
+        "EARTHDATA_TOKEN",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("no_proxy", "*")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
@@ -125,8 +132,11 @@ def test_default_rules_keep_credentials_on_earthdata(server, tmp_path, monkeypat
     assert TOKEN not in str(error.value)
     assert all("Authorization" not in headers for _, headers in server.seen)
     assert dl._is_earthdata("https://archive.podaac.earthdata.nasa.gov/x")
-    for url in ("http://urs.earthdata.nasa.gov/", "https://earthdata.nasa.gov.example.com/",
-                "https://notearthdata.nasa.gov/"):
+    for url in (
+        "http://urs.earthdata.nasa.gov/",
+        "https://earthdata.nasa.gov.example.com/",
+        "https://notearthdata.nasa.gov/",
+    ):
         assert not dl._is_earthdata(url)
 
 

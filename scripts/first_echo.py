@@ -63,8 +63,10 @@ def compute(l1b: str, l2: str) -> tuple[dict, np.ndarray]:
             "l2_file": Path(l2).name,
             "record_index": i,
             "l1b_record_counter": int(a["l1b_record_counter"][i]),
-            "time_utc": str(np.datetime64("2000-01-01") + np.timedelta64(
-                round(float(a["time"][i]) * 1000), "ms")),
+            "time_utc": str(
+                np.datetime64("2000-01-01")
+                + np.timedelta64(round(float(a["time"][i]) * 1000), "ms")
+            ),
             "latitude_deg": float(a["latitude"][i]),
             "longitude_deg": float(a["longitude"][i]),
             "l2_swh_m": float(b["swh_ocean"][i]),
@@ -104,8 +106,15 @@ def compute(l1b: str, l2: str) -> tuple[dict, np.ndarray]:
 
 
 def draw(info: dict, power: np.ndarray, out: Path) -> None:
-    plt.rcParams.update({"font.size": 10, "text.color": INK, "axes.labelcolor": MUTED,
-                         "xtick.color": MUTED, "ytick.color": MUTED})
+    plt.rcParams.update(
+        {
+            "font.size": 10,
+            "text.color": INK,
+            "axes.labelcolor": MUTED,
+            "xtick.color": MUTED,
+            "ytick.color": MUTED,
+        }
+    )
     scaled = power / power.max()
     gates = np.arange(power.size)
     fig, (full, zoom) = plt.subplots(1, 2, figsize=(11, 4.6), width_ratios=[1.25, 1])
@@ -138,9 +147,15 @@ def draw(info: dict, power: np.ndarray, out: Path) -> None:
     zoom.text(epoch + 0.7, 0.05, f"L2 epoch\ngate {epoch:.2f}", color=INK)
     zoom.set(ylim=(0, 1.05), xlim=(lo, hi - 1))
     zoom.set_title("Leading edge", loc="left", color=INK, fontsize=11)
-    fig.text(0.008, 0.012, f"Sentinel-6A L1B HR, baseline {info["baseline"]}, cycle {info["cycle"]} pass {info["pass"]}, record "
-             f"{info['l1b_record_counter']}, wave height {info['l2_swh_m']:.2f} m. "
-             f"Contains modified Copernicus Sentinel data {info["time_utc"][:4]}.", color=MUTED, fontsize=8.5)
+    fig.text(
+        0.008,
+        0.012,
+        f"Sentinel-6A L1B HR, baseline {info['baseline']}, cycle {info['cycle']} pass {info['pass']}, record "
+        f"{info['l1b_record_counter']}, wave height {info['l2_swh_m']:.2f} m. "
+        f"Contains modified Copernicus Sentinel data {info['time_utc'][:4]}.",
+        color=MUTED,
+        fontsize=8.5,
+    )
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out, dpi=170)
 

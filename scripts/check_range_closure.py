@@ -22,8 +22,10 @@ def line(name: str, metres: np.ndarray) -> None:
     mid = np.median(x)
     spread = 1.4826 * np.median(np.abs(x - mid))
     lo, hi = np.percentile(x, [0.5, 99.5])
-    print(f"{name:46s} n={x.size:6d}  median={mid:10.4f}  spread={spread:8.4f}  "
-          f"0.5%={lo:10.4f}  99.5%={hi:10.4f}")
+    print(
+        f"{name:46s} n={x.size:6d}  median={mid:10.4f}  spread={spread:8.4f}  "
+        f"0.5%={lo:10.4f}  99.5%={hi:10.4f}"
+    )
 
 
 def main() -> None:
@@ -35,8 +37,10 @@ def main() -> None:
         a, b = f1["data_20/ku"], f2["data_20/ku"]
         dt_us = np.abs(column(a, "time") - column(b, "time")) * 1e6
         print("records", a["time"].size, b["time"].size)
-        print("same L1B record counter:",
-              np.array_equal(a["l1b_record_counter"][:], b["l1b_record_counter"][:]))
+        print(
+            "same L1B record counter:",
+            np.array_equal(a["l1b_record_counter"][:], b["l1b_record_counter"][:]),
+        )
         print(f"largest time difference: {np.nanmax(dt_us):.2f} us")
         tracker_l1b = column(a, "tracker_range_calibrated")
         tracker_l2 = column(b, "tracker_range_calibrated")

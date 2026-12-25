@@ -61,6 +61,11 @@ def test_groups_scaling_fills_flags(fixture_file, monkeypatch):
 
     assert json.loads(schema.to_json(result)) == result
     text = schema.to_markdown(result)
-    for expected in ("/fixture_outer/fixture_inner/fixture_scaled", "scale_factor",
-                     "flag_meanings", "fixture_bad", "_FillValue"):
+    for expected in (
+        "/fixture_outer/fixture_inner/fixture_scaled",
+        "scale_factor",
+        "flag_meanings",
+        "fixture_bad",
+        "_FillValue",
+    ):
         assert expected in text

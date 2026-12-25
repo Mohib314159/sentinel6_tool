@@ -40,8 +40,10 @@ def main() -> None:
     off = np.abs(gate - (256 + epoch_s[row] * 790e6))
     print(f"records {row.size} of {ok.size}")
     print(f"fitted: gate = {intercept:.7f} + epoch * {slope / 1e6:.7f} MHz")
-    print("distance from gate = 256 + epoch * 790 MHz, in gates: "
-          f"median {np.median(off):.1e}, 99.9% {np.percentile(off, 99.9):.1e}, max {off.max():.1e}")
+    print(
+        "distance from gate = 256 + epoch * 790 MHz, in gates: "
+        f"median {np.median(off):.1e}, 99.9% {np.percentile(off, 99.9):.1e}, max {off.max():.1e}"
+    )
 
 
 if __name__ == "__main__":

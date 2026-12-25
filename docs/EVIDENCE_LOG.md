@@ -18,6 +18,7 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | 2026-12-25 | G01 file listings, first G01 echo, G01 range check | no |
 | 2026-12-25 | `filters.py`, `retrack.py`, `docs/METHOD_RETRACKER.md` | no |
 | 2026-12-25 | `docs/research/L1B_CONVENTIONS.md`, `check_ocog.py`, pass survey and selection | no |
+| 2026-12-25 | `delay.py`, `synthetic.py`, `passes.py`, `docs/METHOD_DELAY.md`, `docs/research/L2_CONVENTIONS.md`, `docs/research/LITERATURE_AND_DESIGN.md` | no |
 
 ## Checked, and how
 
@@ -27,6 +28,7 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | Reference gate 256 from 0, 790 MHz, sign | OCOG recomputed from 63,240 G01 echoes, twice, by separate code (`check_ocog.py`): within 4e-7 gate |
 | L2 range = tracker + c * epoch / 2 | 56,150 G01 records, to rounding (`check_range_closure.py`). This uses the epoch in seconds, so it does not test the gate spacing |
 | Tracker range already contains the instrument corrections | Adding them again misses by 4 m on a G01 pair |
+| The same gate axis on all 8 development passes | `passes.load_pass` repeats the OCOG, tracker and closure checks on every file and refuses a file that fails |
 | L1B and L2 records share time tags | 63,361 of 63,361 on one G01 pair, within 0.6 microseconds |
 
 ## Unchecked assumptions
@@ -36,3 +38,4 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | Which gates are safe for the noise estimate | Product documentation, then development passes |
 | The gap between the 50% crossing and L2 follows from the 84.22% level of the product's model. Matches a simple echo model on F06 | The same curve on G01 development passes |
 | Plausibility limits in `units.py` (for example range 1000 to 2000 km) are our own, uncited. They only reject inputs | Compare with documented limits in the product specification |
+| The wave-height term in the synthetic echo's edge width has no citation yet | A source for the relation, or drop the claim |
