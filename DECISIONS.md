@@ -10,3 +10,13 @@ What, why, and what was rejected. Newest at the bottom.
 - **Two versions of the retracker.** A plain one-echo version that can be read line by line, and a fast array version. A test requires them to agree. This is also the "optimise one bottleneck, prove parity" item.
 - **The site has no build step.** Plain HTML, CSS and JavaScript modules reading precomputed JSON. Rejected: a framework, because the site is one page and has to be fast on a phone.
 - **Agents share one working tree with separate files.** Rejected: one git worktree per agent, because the files do not overlap and merging would cost more than it saves.
+
+## 2026-12-25: rehearsal on a real pair (baseline F06)
+
+- **Rehearse Gate A on F06, repeat it on G01.** A matched L1B and L2 pair (cycle 38, pass 18, baseline F06) is public without a login, in the PySAMOSA test data. It proves the method on real echoes. It is an older baseline, so none of its numbers enter the study, and every convention below is checked again on a G01 file.
+- **Range equation, confirmed on that pair:** `range = tracker_range_calibrated + c * epoch / 2`. L2 range minus this is 0.0000 cm with a robust spread of 0.0043 cm over 56,160 records, which is the rounding of values stored to 0.1 mm. Reversing the sign misses by 58 m. Adding `net_instr_cor_range_ocean` again misses by 4 m, so the corrections are already inside the tracker range. Run `scripts/check_range_closure.py`.
+- **Reference gate is 256, counting from 0,** in the 512-sample echo. Source: the file's own comments, "sample ns/2 from 0" (L1B) and "sample 128, counting from 0" (L2, native 256 samples).
+- **Gate spacing is 0.1897 m one way** (395 MHz clock, oversampling factor 2). The file states the resolution separately: about 0.468 m from the 320 MHz chirp. Neighbouring gates are therefore not independent.
+- **L1B and L2 records line up one to one in this pair:** 63,361 records each, identical `l1b_record_counter`, times within 0.6 microseconds.
+- **L1B and L2 tracker ranges differ by up to 1.4 mm** because each uses its own Doppler correction. The study uses one of them for both sides.
+- **268 of 512 gates are exactly zero in the ocean echoes sampled** (gates 0 to 19 and 264 to 511). The noise estimate and the delay padding must stay inside gates 20 to 263. The mask is read from each echo, not assumed.
