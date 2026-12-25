@@ -124,8 +124,8 @@ How to read it:
   skewed. Do not use it to support a claim.
 - With 8 passes it misses about one time in eight. With 12, about one in ten.
 - The code warns below 10 passes. Passing 10 does not make the interval accurate.
-- Student's t on the same pass values is closer to 95 % in every row. It is shown as a yardstick
-  only, and there is no function for it.
+- Student's t on the same pass values is closer to 95 % in every row. The comparison tool uses it
+  (`student_t_interval`), with the sign-flip test beside it.
 
 Simulation settings: 200 echoes per pass, echo noise 2 cm with lag-1 correlation 0.5, pass offsets
 of standard deviation 1 cm, median per pass, 2000 resamples. "Skewed" is a centred exponential,
@@ -169,3 +169,39 @@ each wave-height bin before crediting the rule.
 
 **Limits.** A threshold picked from this curve looks better on these data than on new passes, so
 choose it on development passes. The score must not use the difference it is judged on.
+
+## Averaging along the track
+
+Code: `src/s6retrack/averaging.py`, `experiment.py`, `bundle.py`.
+
+Sea level is altitude minus range minus mean sea surface. Inside each window of W = 256 records
+(about 78 km) a straight line is removed. The scatter for averages of n neighbours is the root mean
+square of the block means that remain. It is given three ways, for the same quantity:
+
+    unrelated neighbours   s^2 = g0 * (1/n - 2/W) / (1 - 2/W)
+    with correlation       s^2 = [n g0 + 2 * sum_{k=1}^{n-1} (n - k) g_k] / n^2
+    measured               s^2 = mean of (block mean)^2
+
+g_k is the measured covariance of records k apart. The first line has 2/W in it because removing a
+line also removes two degrees of freedom from the block means.
+
+**What the correlation is.** Mostly the real sea, which is smooth over kilometres and the same in A
+and B. It is not evidence that the noise of neighbouring echoes is correlated. That is tested
+separately:
+
+    ratio = (sA_n^2 - sB_n^2) / [(sA_1^2 - sB_1^2) * (1/n - 2/W) / (1 - 2/W)]
+
+The shared sea cancels in the differences. A ratio of 1 means that the noise B removes averages down
+like unrelated noise.
+
+**Limits.**
+
+- The gain in percent depends on W. A longer window lets in more real sea, which both share, and the
+  percentage falls. The variance removed, in cm^2, does not have this problem and is reported too.
+- Near n = W/4 the first two lines differ from the measured value by a few percent, and the
+  comparison is meaningless near W/2. We stop at 32 records.
+- For a fixed band, the shared sea cancels in the sign of (score B - score A). So correlation can
+  shrink the margin and widen the interval, but it can hardly turn B into A. We say so instead of
+  presenting it as a discovery.
+- Different window lengths, tried on development passes, give different percentages. The rule in
+  `PREREGISTRATION.md` fixes one before the held-out passes.

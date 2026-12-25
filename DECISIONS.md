@@ -74,5 +74,19 @@ Eight development passes, 324,000 open-ocean echoes. These are tuning numbers, n
 - **Highest peak stays the main rule,** the brief's "first credible peak" being the one that must pass the noise test. Taking the first peak above half height is kept as its own comparison (`config/first_peak.toml`), because on development passes it mistakes early bumps for the edge in rough seas, and smoothing then looks better than it is.
 - **Scatter is the standard deviation of block averages of altitude minus range minus mean sea surface,** in windows of 256 records with a straight line removed. It is shown three ways for the same quantity: neighbours unrelated, with measured correlation, and measured directly. Because a line was removed, the first uses `(1/n - 2/W) / (1 - 2/W)` instead of `1/n`; without that the three would not describe the same thing.
 - **A rule against long disturbances was added.** See `docs/FAILURE.md`.
+- **An upper limit on the local spread was added.** One icy window in the Labrador Sea (pass 056/091) scatters so much that five spreads exclude nothing. The neighbourhood must now scatter by less than 30 cm in the published sea level. The largest spread in windows used on development passes was 24.5 cm, so the number was tuned there.
 - **The shift is charged to B only after one constant is removed.** A constant can be calibrated out. The part that varies with sea state cannot, without a further correction.
 - **No threshold for "worth it".** An early draft had one (5% gain). It was dropped because the development value sat right on it, so the answer would have been decided by the threshold.
+
+## 2026-12-25: after an independent review of the method, before any held-out echo
+
+A separate reviewer re-derived the averaging, reran 10 variants on the development passes and tried to break the claims. The arithmetic held. These changed:
+
+- **"Correlation" mostly means the shared sea.** The gain shrinks with averaging because A and B see the same ocean, not because neighbouring noise is correlated. The second primary number is now the variance B removes, divided by what unrelated noise predicts, tested against 1. The old one tested something that could only come out one way.
+- **"Changes the choice" means A against B.** One clear and one unclear answer used to count as a change. It is now called undecided.
+- **Only 16 records decides.** The other lengths are exploratory. At 32 records the answer depends on the window length.
+- **The leftover shift is a cost of switching, not an error of B.** A has its own sea-state shift. The score without the charge is reported beside it.
+- **The reason for the shift.** Our first explanation, speckle alone, was wrong in calm seas. Averages of 64 aligned echoes still show most of the shift there, because calm-sea echoes have a sharp peak that smoothing lowers. In rough seas most of the shift goes away with the speckle. The tool now measures this on every run (`stacking.py`).
+- **Simulated errors are split** into the part that exists without noise (half power is not the epoch) and the part caused by noise. Before, the first part made A look better for the wrong reason. A sharp-peaked echo was added.
+- **`main` is the only headline.** `first_peak` reverses the choice on development passes and must be shown beside it.
+

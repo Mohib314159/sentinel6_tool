@@ -4,8 +4,9 @@ Terms used in every result
 --------------------------
 attempted  echoes in the study area: open ocean, away from the coast, no ice, wave height known
 valid      the estimator returned a gate
-steady     the published range is usable here and is not an outlier among its neighbours. This
-           removes rain cells, slicks and ice edges. A and B play no part in it.
+steady     the published range is usable here, is not an outlier among its neighbours, and the
+           neighbours themselves scatter by less than `steady_max_spread_cm`. This removes
+           rain cells, slicks and ice edges. A and B play no part in it.
 kept       steady, valid, and not an outlier in this configuration's own sea level.
 common     kept by A and by B. The paired comparison uses these, so B cannot look better just
            because it lost the difficult echoes.
@@ -58,17 +59,23 @@ def sea_level_cm(data: PassData, range_: FloatArray) -> FloatArray:
 
 
 def keep_mask(
-    level_cm: FloatArray, seg: NDArray[np.int64], limit: float, records: int
+    level_cm: FloatArray,
+    seg: NDArray[np.int64],
+    limit: float,
+    records: int,
+    max_spread_cm: float = np.inf,
 ) -> BoolArray:
     """Hampel rule: at most `limit` local robust spreads away from the local median.
 
-    A quarter of the neighbours is enough, so the rule also works at the end of a segment.
+    Where the neighbourhood is wild, five spreads allow almost anything, so `max_spread_cm`
+    can rule such places out altogether. A quarter of the neighbours is enough, so the rule
+    also works at the end of a segment.
     """
     least = records // 4
     away = np.abs(level_cm - running_median(level_cm, seg, records, least))
     spread = MAD_TO_SIGMA * running_median(away, seg, records, least)
     with np.errstate(invalid="ignore"):
-        return away <= limit * spread
+        return (away <= limit * spread) & (spread <= max_spread_cm)
 
 
 def _windows(mask: BoolArray, rows: NDArray, band: NDArray, a: Mapping, k: int) -> NDArray:
@@ -87,7 +94,7 @@ def run_pair(data: PassData, a: Estimator, b: Estimator, cfg: Mapping) -> dict:
     e = cfg["averaging"]
     published = np.where(data.l2_usable, sea_level_cm(data, data.l2_range_m * 100), np.nan)
     steady = data.population & keep_mask(
-        published, data.segments, e["edit_limit"], e["edit_records"]
+        published, data.segments, e["edit_limit"], e["edit_records"], e["steady_max_spread_cm"]
     )
     out: dict = {"a": {}, "b": {}, "steady": steady}
     for side, estimator in (("a", a), ("b", b)):

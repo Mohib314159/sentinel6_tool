@@ -34,9 +34,10 @@ from .contracts import C_M_PER_S
 from .download import file_digest
 from .estimators import Estimator, build
 from .metrics import PassLevel, holm, sign_flip_test, student_t_interval
-from .passes import CM_PER_GATE, GEOMETRY, REF_GATE, load_pass
+from .passes import CM_PER_GATE, GEOMETRY, REF_GATE, ConventionError, load_pass
 from .provenance import git_commit
 from .recovery import plain, recovery_experiment, select_clean, summarise
+from .stacking import averaged_echo_shift
 from .units import sea_surface_height_m_from_altitude_and_range
 
 RULES = Path("docs/PREREGISTRATION.md")
@@ -88,7 +89,15 @@ def process_pass(job: tuple[Mapping, Mapping]) -> dict:
     config, row = job
     d = config["data"]
     l1b, l2 = _find(d["l1b_collection"], row["l1b_id"]), _find(d["l2_collection"], row["l2_id"])
-    data = load_pass(l1b, l2, min_coast_m=d["min_coast_km"] * 1e3)
+    try:
+        data = load_pass(l1b, l2, min_coast_m=d["min_coast_km"] * 1e3)
+    except ConventionError as error:  # named in the bundle, never dropped in silence
+        return {
+            "refused": {
+                "pass": f"{int(row['cycle']):03d}_{int(row['pass']):03d}",
+                "why": str(error),
+            }
+        }
     a, b = sides(config)
     run = experiment.run_pair(data, a, b, config)
     bands = config["bands"]
@@ -123,9 +132,12 @@ def process_pass(job: tuple[Mapping, Mapping]) -> dict:
         usable_gates=tuple(config["retracker"]["usable_gates"]),
         reach=max(a.reach, b.reach),
     )
+    reduced = experiment.reduce_pass(data, run, config)
+    for band in reduced["bands"]:
+        band["averaged_echoes"] = averaged_echo_shift(data, run, a, b, config, band["band"])
     return plain(
         {
-            "reduced": experiment.reduce_pass(data, run, config),
+            "reduced": reduced,
             "inputs": {"pass": data.key, "l1b": _digest(l1b), "l2": _digest(l2)},
             "examples": examples,
             "worst": worst,
@@ -137,8 +149,13 @@ def process_pass(job: tuple[Mapping, Mapping]) -> dict:
 # ------------------------------------------------------------------------- across passes
 
 
-def interval(values: Mapping[str, float | None], level: float, least: int) -> dict:
-    """Mean over passes with a Student interval. Fewer than `least` passes: no interval."""
+def interval(
+    values: Mapping[str, float | None], level: float, least: int, expected: float = 0.0
+) -> dict:
+    """Mean over passes with a Student interval. Fewer than `least` passes: no interval.
+
+    The p-values ask whether the mean differs from `expected`.
+    """
     have = {p: v for p, v in values.items() if v is not None and np.isfinite(v)}
     out: dict = {"n_passes": len(have), "mean": None, "low": None, "high": None, "p": None}
     out["per_pass"] = have
@@ -148,8 +165,10 @@ def interval(values: Mapping[str, float | None], level: float, least: int) -> di
     if len(have) >= max(least, 2):
         x = PassLevel(np.array(list(have)), np.array(list(have.values())))
         t = student_t_interval(x, level)
-        out |= {"low": t.low, "high": t.high, "p": t.p_value}
-        out["p_sign_flip"] = sign_flip_test(x).p_value
+        moved = PassLevel(x.pass_ids, x.values_cm - expected)
+        out |= {"low": t.low, "high": t.high, "expected": expected}
+        out["p"] = student_t_interval(moved, level).p_value
+        out["p_sign_flip"] = sign_flip_test(moved).p_value
     return out
 
 
@@ -208,6 +227,11 @@ def band_table(passes: Sequence[Mapping], config: Mapping) -> list[dict]:
                 name: _mean(list(rows.values()), "all_valid", name)
                 for name in ("shift_median_cm", "shift_p95_abs_cm", "share_jumped")
             },
+            "averaged_echoes": {
+                "groups": sum(r["averaged_echoes"]["groups"] for r in rows.values()),
+                "single_cm": _mean(list(rows.values()), "averaged_echoes", "single_cm"),
+                "averaged_cm": _mean(list(rows.values()), "averaged_echoes", "averaged_cm"),
+            },
             "windows": sum(r["windows"] for r in curved.values()),
             "n_passes_averaging": len(curved),
         }
@@ -247,6 +271,17 @@ def gain(curves: Mapping, predictor: str, i: int) -> float:
     return 100 * (1 - curves["b"][predictor][i] / curves["a"][predictor][i])
 
 
+def noise_removed(curves: Mapping, i: int, n: int, window: int) -> float:
+    """Variance that B removes from averages of n, over what unrelated noise would predict.
+
+    1 means that the noise B removes averages down like unrelated noise. The sea that A and B
+    share cancels in the difference of variances, so it plays no part here.
+    """
+    a, b = (np.square(curves[s]["measured"]) for s in ("a", "b"))
+    shrink = (1 / n - 2 / window) / (1 - 2 / window)
+    return float((a[i] - b[i]) / ((a[0] - b[0]) * shrink))
+
+
 def choose(value: Mapping) -> str:
     """B if its score is lower beyond doubt, A if higher beyond doubt, otherwise neither."""
     if value["low"] is None:
@@ -256,62 +291,88 @@ def choose(value: Mapping) -> str:
     return "A" if value["low"] > 0 else "no clear choice"
 
 
+def compare_choices(independent: str, correlated: str) -> str:
+    """Only A against B counts as a changed choice. One clear and one unclear is not a change."""
+    both = {independent, correlated}
+    if "not enough passes" in both:
+        return "not enough passes"
+    if both == {"A", "B"}:
+        return "changes"
+    return "same" if len(both) == 1 else "undecided"
+
+
 def decide(passes: Sequence[Mapping], config: Mapping) -> dict:
-    """The three primary numbers and the choice at every averaging length.
+    """The three primary numbers, and the choice at every averaging length.
 
     score A = scatter of A
     score B = sqrt(scatter of B squared + leftover shift squared)
 
-    The leftover shift is what stays after one constant offset is taken out: a constant can be
-    calibrated away, a part that changes with the sea cannot without a further correction. Both
-    are averaged over the primary bands with equal weight, within each pass.
+    The leftover shift is what stays after one constant offset is taken out. It is the cost of
+    switching from A to B without fitting a new sea-state correction. It is not B's error: A has
+    its own sea-state shift, and nothing here says which is closer to the truth. Everything is
+    averaged over the primary bands with equal weight, within each pass.
     """
-    bands, inf = config["bands"], config["inference"]
-    n_values, ref = config["averaging"]["records"], config["averaging"]["reference"]
-    primary, at = bands["primary"], config["averaging"]["records"].index(ref)
+    bands, inf, e = config["bands"], config["inference"], config["averaging"]
+    n_values, ref, window = e["records"], e["reference"], e["window"]
+    primary, at = bands["primary"], n_values.index(ref)
     full = {
         p["pass"]: p["bands"] for p in passes if all("curves" in p["bands"][k] for k in primary)
     }
 
-    def over_passes(get) -> dict:
-        return interval({p: get(r) for p, r in full.items()}, inf["level"], bands["min_passes"])
+    def over_passes(get, expected=0.0) -> dict:
+        values = {p: get(r) for p, r in full.items()}
+        return interval(values, inf["level"], bands["min_passes"], expected)
+
+    def over_bands(r, get) -> float:
+        return float(np.mean([get(r[k]) for k in primary]))
 
     constant = float(np.mean([[r[k]["shift_mean_cm"] for k in primary] for r in full.values()]))
 
-    def mean_gain(r, q, i) -> float:
-        return float(np.mean([gain(r[k]["curves"], q, i) for k in primary]))
-
-    def score_difference(r, q, i) -> float:
-        d = []
-        for k in primary:
-            c, left = r[k]["curves"], r[k]["shift_mean_cm"] - constant
-            d.append(np.hypot(c["b"][q][i], left) - c["a"][q][i])
-        return float(np.mean(d))
+    def score(band, q, i, *, charge_shift: bool) -> float:
+        left = band["shift_mean_cm"] - constant if charge_shift else 0.0
+        return float(np.hypot(band["curves"]["b"][q][i], left) - band["curves"]["a"][q][i])
 
     tests = {
-        "gain_percent": over_passes(lambda r: mean_gain(r, "measured", at)),
-        "overpromise_points": over_passes(
-            lambda r: mean_gain(r, "independent", at) - mean_gain(r, "correlated", at)
+        "gain_percent": over_passes(
+            lambda r: over_bands(r, lambda b: gain(b["curves"], "measured", at))
+        ),
+        "noise_removed_ratio": over_passes(
+            lambda r: over_bands(r, lambda b: noise_removed(b["curves"], at, ref, window)), 1.0
         ),
         "shift_growth_cm": over_passes(
             lambda r: r[bands["rough"]]["shift_mean_cm"] - r[bands["calm"]]["shift_mean_cm"]
         ),
     }
-    if all(t["p"] is not None for t in tests.values()):
+    if all(t.get("p") is not None for t in tests.values()):
         for name, p in holm({k: t["p"] for k, t in tests.items()}).items():
             tests[name]["p_holm"] = p
     table = []
     for i, n in enumerate(n_values):
-        entry: dict = {"records": n}
+        entry: dict = {"records": n, "decides": n == ref}
         for q in PREDICTORS:
-            score = over_passes(lambda r, q=q, i=i: score_difference(r, q, i))
+            total = over_passes(
+                lambda r, q=q, i=i: over_bands(r, lambda b: score(b, q, i, charge_shift=True))
+            )
             entry[q] = {
-                "gain_percent": over_passes(lambda r, q=q, i=i: mean_gain(r, q, i)),
-                "score_b_minus_a_cm": score,
-                "choice": choose(score),
+                "gain_percent": over_passes(
+                    lambda r, q=q, i=i: over_bands(r, lambda b: gain(b["curves"], q, i))
+                ),
+                "score_b_minus_a_cm": total,
+                "scatter_b_minus_a_cm": over_passes(
+                    lambda r, q=q, i=i: over_bands(r, lambda b: score(b, q, i, charge_shift=False))
+                ),
+                "choice": choose(total),
             }
-        entry["correlation_changes_choice"] = (
-            entry["independent"]["choice"] != entry["correlated"]["choice"]
+        entry["variance_removed_cm2"] = over_passes(
+            lambda r, i=i: over_bands(
+                r,
+                lambda b: (
+                    b["curves"]["a"]["measured"][i] ** 2 - b["curves"]["b"]["measured"][i] ** 2
+                ),
+            )
+        )
+        entry["correlation"] = compare_choices(
+            entry["independent"]["choice"], entry["correlated"]["choice"]
         )
         table.append(entry)
     return {
@@ -368,35 +429,42 @@ def delay_table(rows: Sequence[Mapping], config: Mapping) -> list[dict]:
 
 def finding(decision: Mapping, bands: Sequence[Mapping], config: Mapping, role: str) -> str:
     """The sentence at the top of the page, built from the numbers and nothing else."""
-    t, c = decision["primary"], config["bands"]
-    g, o, s = t["gain_percent"], t["overpromise_points"], t["shift_growth_cm"]
-    if any(x["low"] is None for x in (g, o, s)):
+    c, g = config["bands"], decision["primary"]["gain_percent"]
+    if g["low"] is None:
         return "Too few passes for a finding."
-    ref = next(r for r in decision["by_length"] if r["records"] == decision["reference_records"])
-    promised = ref["independent"]["gain_percent"]["mean"]
+    single = decision["by_length"][0]["measured"]["gain_percent"]["mean"]
     which = {"test": "held-out", "development": "development"}[role]
-    change = "lowers" if g["high"] < 0 or g["low"] > 0 else "may not change"
-    if g["high"] < 0:
-        change = "raises"
-    calm, rough = (bands[c[x]]["shift_cm"]["mean"] for x in ("calm", "rough"))
-    text = (
-        f"Over {decision['km_at_reference']:.0f} km averages on {g['n_passes']} {which} passes, "
-        f"B {change} scatter by {abs(g['mean']):.1f}% "
-        f"({abs(g['low']):.1f} to {abs(g['high']):.1f}), not the {promised:.1f}% expected "
-        f"if neighbouring echoes were unrelated, and it moves the range by {calm:+.1f} cm in "
-        f"calm seas and {rough:+.1f} cm in rough seas."
+    if g["low"] > 0:
+        scatter = f"lowers the scatter of {decision['km_at_reference']:.0f} km averages by"
+        numbers = f"{g['mean']:.1f}% ({g['low']:.1f} to {g['high']:.1f})"
+    elif g["high"] < 0:
+        scatter = f"raises the scatter of {decision['km_at_reference']:.0f} km averages by"
+        numbers = f"{-g['mean']:.1f}% ({-g['high']:.1f} to {-g['low']:.1f})"
+    else:
+        scatter = f"has no clear effect on the scatter of {decision['km_at_reference']:.0f} km"
+        numbers = f"averages ({g['low']:+.1f}% to {g['high']:+.1f}%)"
+
+    def moved(name: str) -> str:
+        band = bands[c[name]]
+        x = band["shift_cm"]["mean"]
+        return f"{abs(x):.1f} cm {'shorter' if x < 0 else 'longer'} in {band['label']} waves"
+
+    return (
+        f"On {g['n_passes']} {which} passes, B {scatter} {numbers}, against {single:.1f}% for "
+        f"single echoes, and its range reads {moved('calm')} and {moved('rough')}."
     )
-    return text
 
 
-def flips(decision: Mapping) -> str:
-    """Answer to: does correlation change which option you would select?"""
-    table = decision["by_length"]
-    changed = [r["records"] for r in table if r["correlation_changes_choice"]]
-    if not changed:
-        return "Accounting for correlation does not change the choice at any averaging length."
-    names = ", ".join(str(n) for n in changed)
-    return f"Accounting for correlation changes the choice at {names} records."
+def correlation_answer(decision: Mapping) -> str:
+    """Does allowing for correlation change the choice? Only the reference length decides."""
+    r = next(r for r in decision["by_length"] if r["decides"])
+    before, after = r["independent"]["choice"], r["correlated"]["choice"]
+    return {
+        "same": f"Allowing for correlation leaves the choice the same: {after}.",
+        "changes": f"Allowing for correlation changes the choice from {before} to {after}.",
+        "undecided": f"The choice is {before} without correlation and {after} with it.",
+        "not enough passes": "Too few passes to say whether correlation changes the choice.",
+    }[r["correlation"]]
 
 
 # ----------------------------------------------------------------------------- the bundle
@@ -421,6 +489,8 @@ def build_bundle(config: Mapping, role: str, workers: int | None = None) -> dict
 
 def assemble(config, role, done, echoes, tracks) -> dict[str, object]:
     """Combine the passes. Separate from `build_bundle` so that a test can feed it made-up ones."""
+    refused = [d["refused"] for d in done if "refused" in d]
+    done = [d for d in done if "refused" not in d]
     passes = [d["reduced"] for d in done]
     bands = band_table(passes, config)
     decision = decide(passes, config)
@@ -428,7 +498,8 @@ def assemble(config, role, done, echoes, tracks) -> dict[str, object]:
     for r in decision["by_length"]:
         r["km"] = r["records"] * step_km
     decision["km_at_reference"] = decision["reference_records"] * step_km
-    decision["correlation_answer"] = flips(decision)
+    decision["window_km"] = config["averaging"]["window"] * step_km
+    decision["correlation_answer"] = correlation_answer(decision)
 
     examples = {}
     for name in ("typical_calm", "typical_rough", "no_answer"):
@@ -489,6 +560,7 @@ def assemble(config, role, done, echoes, tracks) -> dict[str, object]:
             }
             for p in passes
         ],
+        "refused_passes": refused,
         "observed": {"bands": bands, "decision": decision, "formula_check": formula_check(bands)},
         "injected_delay": delay_table([r for d in done for r in d["delay"]], config),
         "simulated": {"echoes": echoes, "tracks": tracks},

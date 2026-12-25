@@ -5,7 +5,8 @@ The echo is a simplified shape, not a Sentinel-6 model:
     power(gate) = [ 1/snr + edge(gate) ] * speckle
 
 `edge` is a step at a known gate (the epoch), blurred by a Gaussian of width `edge_gates`,
-followed by a slow decay to a plateau. `speckle` averages `looks` independent exponential
+followed by a decay to a plateau. A slow decay gives a broad peak, a fast one a sharp peak, as
+real echoes have in calm seas. `speckle` averages `looks` independent exponential
 draws, so its relative variance is 1/looks, and neighbouring gates are correlated because the
 product is sampled about 2.5 times more finely than its bandwidth. The edge width is a number
 of gates. It is not a wave height: nothing here is calibrated against the sea.
@@ -16,6 +17,7 @@ A and B see the same noisy echoes (paired seeds), so their difference has no ext
 from __future__ import annotations
 
 from collections.abc import Mapping
+from itertools import product
 
 import numpy as np
 
@@ -35,39 +37,50 @@ GATES = 256
 """Long enough to hold every gate that an estimator reads (usable gates stop below 243)."""
 
 WILD_GATES = 5.0
-"""An answer further than this from the known epoch has followed another feature."""
+"""An answer further than this from the noise-free one has followed another feature."""
 
 
-def mean_echo(cfg: Mapping, edge_gates: float, snr: float) -> FloatArray:
+def mean_echo(cfg: Mapping, edge_gates: float, snr: float, decay: float = 60.0) -> FloatArray:
     return 1 / snr + erf_edge_decay(
         np.arange(GATES),
         epoch=cfg["epoch_gate"],
         sigma=edge_gates,
-        decay=cfg["decay_gates"],
+        decay=decay,
         tail_fraction=cfg["tail_fraction"],
     )
 
 
-def timing_errors(gate: FloatArray, epoch: float) -> dict:
-    """Bias, scatter and RMSE of the range error in centimetres, and how often it failed."""
+def timing_errors(gate: FloatArray, epoch: float, clean_gate: float) -> dict:
+    """Range errors in centimetres against the known epoch, and how often there was no answer.
+
+    bias_cm            mean error against the epoch
+    noise_free_bias_cm the part that is there without any noise. Half power is simply not the
+                       epoch, so this is a matter of definition
+    noise_bias_cm      the rest: the part caused by noise
+    precision_cm       standard deviation, wild answers included
+    rmse_cm            noise_bias_cm and precision_cm combined, without the definition part
+    """
     error = (gate - epoch) * CM_PER_GATE
+    clean = (clean_gate - epoch) * CM_PER_GATE
     ok = error[~np.isnan(error)]
     n = ok.size
+    counts = {"n": int(gate.size), "failed": int(gate.size - n)}
     if n < 2:
-        return {"n": int(gate.size), "failed": int(gate.size - n)}
-    return {
-        "n": int(gate.size),
-        "failed": int(gate.size - n),
-        "wild": int(np.count_nonzero(np.abs(ok) > WILD_GATES * CM_PER_GATE)),
+        return counts
+    spread = float(ok.std(ddof=1))
+    return counts | {
+        "wild": int(np.count_nonzero(np.abs(ok - clean) > WILD_GATES * CM_PER_GATE)),
         "bias_cm": float(ok.mean()),
-        "bias_se_cm": float(ok.std(ddof=1) / np.sqrt(n)),
-        "precision_cm": float(ok.std(ddof=1)),
-        "rmse_cm": float(np.sqrt(np.mean(ok**2))),
+        "bias_se_cm": spread / float(np.sqrt(n)),
+        "noise_free_bias_cm": float(clean),
+        "noise_bias_cm": float(ok.mean() - clean),
+        "precision_cm": spread,
+        "rmse_cm": float(np.sqrt(np.mean((ok - clean) ** 2))),
     }
 
 
 def echo_test(a: Estimator, b: Estimator, cfg: Mapping, seed: int) -> dict:
-    """Both estimators on every combination of looks, SNR and edge width."""
+    """Both estimators on every combination of looks, SNR, peak shape and edge width."""
     rows = []
     checks = {}
     for looks in cfg["looks"]:
@@ -83,17 +96,14 @@ def echo_test(a: Estimator, b: Estimator, cfg: Mapping, seed: int) -> dict:
                 (centred[:, :-1] * centred[:, 1:]).mean() / (centred**2).mean()
             ),
         }
-        for snr in cfg["snr"]:
-            for edge in cfg["edge_gates"]:
-                mean = mean_echo(cfg, edge, snr)
-                row = {"looks": looks, "snr": snr, "edge_gates": edge}
-                for side, estimator in (("a", a), ("b", b)):
-                    noisy = estimator.run(mean * speckle).gate
-                    clean = estimator.run(mean[None, :]).gate[0]
-                    row[side] = timing_errors(noisy, cfg["epoch_gate"]) | {
-                        "noise_free_bias_cm": float((clean - cfg["epoch_gate"]) * CM_PER_GATE)
-                    }
-                rows.append(row)
+        for snr, decay, edge in product(cfg["snr"], cfg["decay_gates"], cfg["edge_gates"]):
+            mean = mean_echo(cfg, edge, snr, decay)
+            row = {"looks": looks, "snr": snr, "decay_gates": decay, "edge_gates": edge}
+            for side, estimator in (("a", a), ("b", b)):
+                clean = float(estimator.run(mean[None, :]).gate[0])
+                noisy = estimator.run(mean * speckle).gate
+                row[side] = timing_errors(noisy, cfg["epoch_gate"], clean)
+            rows.append(row)
     return {"rows": rows, "speckle_checks": checks, "settings": dict(cfg)}
 
 

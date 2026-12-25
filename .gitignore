@@ -13,5 +13,3 @@ data/raw/
 *token*
 # scratch run output (released runs are added with git add -f)
 runs/scratch/
-
-# development output on the website is for building it, never for publishing

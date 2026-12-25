@@ -59,6 +59,17 @@ def test_a_long_disturbance_is_removed():
     assert not keep_mask(level, seg, 5.0, records)[300:350].any()
 
 
+def test_a_wild_neighbourhood_is_left_out_altogether():
+    """Metres of scatter make five spreads meaningless, so nothing there would be an outlier."""
+    rng = np.random.default_rng(3)
+    level = np.r_[rng.normal(0, 5, 400), rng.normal(0, 500, 400)]
+    seg = np.array([[0, 800]])
+    e = CONFIG["averaging"]
+    assert keep_mask(level, seg, e["edit_limit"], e["edit_records"])[500:].mean() > 0.9
+    capped = keep_mask(level, seg, e["edit_limit"], e["edit_records"], e["steady_max_spread_cm"])
+    assert not capped[500:].any() and capped[:300].mean() > 0.98
+
+
 def test_outlier_rule_does_not_reach_across_a_gap():
     level = np.r_[np.zeros(200), np.full(200, 1000.0)] + np.random.default_rng(1).normal(0, 1, 400)
     assert keep_mask(level, np.array([[0, 200], [200, 400]]), 5.0, 129).mean() > 0.99

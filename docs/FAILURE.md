@@ -11,3 +11,5 @@
 **The tests.** `test_a_long_disturbance_is_removed` in `tests/test_experiment.py` moves 50 echoes in a row by 3 m. The old window keeps them, the new one removes them. `test_published_range_outlier_is_dropped_for_both_sides` checks that A and B always lose the same scene.
 
 **What we changed our minds about.** Before the fix, the benefit of smoothing in calm seas looked like 2% with a large spread between passes. The spread was the rain, not the smoothing.
+
+**What the review added.** The new rule still let one icy window through: its published sea level scatters by metres, so nothing in it counts as an outlier. A limit of 30 cm on the local spread closes that hole. Test: `test_a_wild_neighbourhood_is_left_out_altogether`.

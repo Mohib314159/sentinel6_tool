@@ -19,6 +19,8 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | 2026-12-25 | `filters.py`, `retrack.py`, `docs/METHOD_RETRACKER.md` | no |
 | 2026-12-25 | `docs/research/L1B_CONVENTIONS.md`, `check_ocog.py`, pass survey and selection | no |
 | 2026-12-25 | `delay.py`, `synthetic.py`, `passes.py`, `docs/METHOD_DELAY.md`, `docs/research/L2_CONVENTIONS.md`, `docs/research/LITERATURE_AND_DESIGN.md` | no |
+| 2026-12-25 | `averaging.py`, `estimators.py`, `experiment.py`, `recovery.py`, `simulated.py`, `stacking.py`, `bundle.py`, `config/`, `bench.py` | no |
+| 2026-12-25 | `docs/PREREGISTRATION.md`, `docs/SOURCES.md`, `docs/FAILURE.md` | no |
 
 ## Checked, and how
 
@@ -30,6 +32,11 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | Tracker range already contains the instrument corrections | Adding them again misses by 4 m on a G01 pair |
 | The same gate axis on all 8 development passes | `passes.load_pass` repeats the OCOG, tracker and closure checks on every file and refuses a file that fails |
 | L1B and L2 records share time tags | 63,361 of 63,361 on one G01 pair, within 0.6 microseconds |
+| The averaging formulas | Compared with directly averaged blocks on every run; re-derived by a separate reviewer; simulated tracks with a known answer |
+| The outlier rules do not favour B | Reviewer: A and B keep the same number of echoes within 5 per band; without the published-range rule the gain hardly changes |
+| Part of the shift is echo shape, part is speckle | Averages of 64 aligned echoes, first by the reviewer and then by separate code in `stacking.py` |
+| Two clean runs agree | `content_sha256` identical on development passes |
+| The fast retracker equals the plain one | 1000 real echoes, identical flags and gates (`docs/BENCHMARK.json`) |
 
 ## Unchecked assumptions
 

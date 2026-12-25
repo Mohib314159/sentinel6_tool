@@ -8,6 +8,7 @@ from s6retrack.simulated import echo_test, mean_echo, timing_errors, track_test
 
 CFG = load_config("config/main.toml")
 SMALL = CFG["simulated"] | {"echoes": 400, "looks": [50], "snr": [30], "edge_gates": [2.5, 9.0]}
+SMALL |= {"decay_gates": [60.0, 12.0]}
 
 
 @pytest.fixture(scope="module")
@@ -39,15 +40,26 @@ def test_smoothing_helps_precision_and_moves_the_answer(result):
         assert row["b"]["noise_free_bias_cm"] < row["a"]["noise_free_bias_cm"]
 
 
+def test_a_sharp_peak_moves_more_even_without_noise(result):
+    """Part of the shift is the shape of the echo, not speckle."""
+    move = {
+        (r["decay_gates"], r["edge_gates"]): r["b"]["noise_free_bias_cm"]
+        - r["a"]["noise_free_bias_cm"]
+        for r in result["rows"]
+    }
+    assert move[12.0, 2.5] < 2 * move[60.0, 2.5] < 0
+
+
 def test_same_seed_same_numbers(result):
     a, b = (build(CFG[s], CFG["retracker"]) for s in "ab")
     assert echo_test(a, b, SMALL, seed=1) == result
 
 
 def test_errors_by_hand():
-    e = timing_errors(np.array([11.0, 9.0, np.nan, 10.0]), 10.0)
+    e = timing_errors(np.array([11.0, 9.0, np.nan, 10.0]), 12.0, 10.0)
     assert (e["n"], e["failed"], e["wild"]) == (4, 1, 0)
-    assert e["bias_cm"] == pytest.approx(0)
+    assert e["bias_cm"] == e["noise_free_bias_cm"] == pytest.approx(-2 * CM_PER_GATE)
+    assert e["noise_bias_cm"] == pytest.approx(0)
     assert e["precision_cm"] == pytest.approx(CM_PER_GATE)
     assert e["rmse_cm"] == pytest.approx(CM_PER_GATE * np.sqrt(2 / 3))
 
