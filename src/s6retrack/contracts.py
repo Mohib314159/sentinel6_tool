@@ -3,7 +3,7 @@
 Conventions used everywhere in this package
 -------------------------------------------
 * Gate positions are 0-based floats: the centre of the first sample is 0.0.
-  Product documents may count from 1; the conversion happens once, in io.py.
+  Product documents may count from 1; convert once, where the file is read.
 * A positive gate displacement means a LATER echo, so a LARGER range.
 * Delays are two-way times. One-way range = c * dt / 2.
 * `range` is satellite to surface. It is never called height. Altitude, range and

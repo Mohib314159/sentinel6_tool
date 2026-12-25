@@ -20,3 +20,12 @@ What, why, and what was rejected. Newest at the bottom.
 - **L1B and L2 records line up one to one in this pair:** 63,361 records each, identical `l1b_record_counter`, times within 0.6 microseconds.
 - **L1B and L2 tracker ranges differ by up to 1.4 mm** because each uses its own Doppler correction. The study uses one of them for both sides.
 - **268 of 512 gates are exactly zero in the ocean echoes sampled** (gates 0 to 19 and 264 to 511). The noise estimate and the delay padding must stay inside gates 20 to 263. The mask is read from each echo, not assumed.
+
+## 2026-12-25: statistics
+
+- **Main interval: Student t on one value per pass.** Simulated coverage of a nominal 95% interval with 8 passes is 94.8% (Gaussian) and 90.9% (skewed) for Student t, against 88.2% and 85.1% for the pass bootstrap (`docs/METHOD_STATS.md`). The bootstrap is reported second. To be fixed in the pre-registration.
+- **At least 8 test passes, not 4.** With five or fewer passes the sign-flip test cannot reach p < 0.05 whatever the data say. The brief's minimum of 4 is too few for the claim it wants to test.
+- **Matching gets a third check.** If time and position in one file were both off by one record, matching could not see it. The L1B record counter and the tracker ranges are compared too.
+- **`contracts.py` docstring no longer names `io.py`,** which does not exist. No type changed.
+- **Each correction is added unless it is given a sign of -1 explicitly.** The rule lives in `units.py`.
+- **This project has its own cloud environment, `sentinel6_tool`,** limited to NASA, EUMETSAT and Copernicus hosts and package registries, so the NASA token is not shared with other projects.
