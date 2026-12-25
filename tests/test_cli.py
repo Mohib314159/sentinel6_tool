@@ -15,12 +15,6 @@ def fixture_file(tmp_path):
     return path
 
 
-@pytest.mark.parametrize("command", ["study", "site-data"])
-def test_unimplemented_exits_2(command, capsys):
-    assert cli.main([command, "--anything"]) == 2
-    assert "not implemented" in capsys.readouterr().err
-
-
 def test_schema_and_manifest(fixture_file, tmp_path, capsys):
     out = tmp_path / "schema.json"
     assert cli.main(["schema", str(fixture_file), "--json", str(out)]) == 0

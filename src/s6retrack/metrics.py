@@ -315,6 +315,52 @@ def cluster_bootstrap_interval(
 
 
 @dataclass(frozen=True)
+class StudentInterval:
+    estimate: float  # mean over passes, in the unit of the values
+    low: float
+    high: float
+    p_value: float  # two-sided, against zero
+    sd_between_passes: float
+    n_passes: int
+
+
+def student_t_interval(passes: PassLevel, level: float = 0.95) -> StudentInterval:
+    """Mean over passes, plus and minus t * sd / sqrt(n). The study's main interval.
+
+    It treats passes as independent draws. With skewed pass values it is somewhat too narrow
+    (docs/METHOD_STATS.md), so the sign-flip test and every single pass are shown beside it.
+    """
+    if not isinstance(passes, PassLevel):
+        raise TypeError("need a PassLevel with one number per pass")
+    if passes.n_passes < 2:
+        raise ValueError("need at least two passes")
+    if not 0.0 < level < 1.0:
+        raise ValueError("level must be between 0 and 1")
+    x, n = passes.values_cm, passes.n_passes
+    mean, sd = float(x.mean()), float(x.std(ddof=1))
+    half = float(stats.t.ppf((1.0 + level) / 2.0, n - 1)) * sd / np.sqrt(n)
+    if sd == 0.0:
+        p = 1.0 if mean == 0.0 else 0.0
+    else:
+        p = float(2.0 * stats.t.sf(abs(mean) / (sd / np.sqrt(n)), n - 1))
+    return StudentInterval(mean, mean - half, mean + half, p, sd, n)
+
+
+def holm(p_values: Mapping[str, float]) -> dict[str, float]:
+    """Holm's step-down adjustment: compare each adjusted p with the usual 0.05.
+
+    Sort the p-values, multiply the smallest by m, the next by m - 1 and so on, and never let
+    an adjusted value be smaller than the one before it.
+    """
+    order = sorted(p_values, key=lambda name: p_values[name])
+    out, largest = {}, 0.0
+    for i, name in enumerate(order):
+        largest = max(largest, min(1.0, (len(order) - i) * p_values[name]))
+        out[name] = largest
+    return out
+
+
+@dataclass(frozen=True)
 class SignFlipTest:
     mean_cm: float
     p_value: float  # two-sided

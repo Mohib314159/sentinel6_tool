@@ -233,14 +233,14 @@ def test_no_interval_or_p_value_can_be_built_from_echoes():
     guarded = set()
     for name, f in inspect.getmembers(metrics, inspect.isfunction):
         returned = {str(inspect.signature(f).return_annotation).split(".")[-1]}
-        if returned & {"BootstrapInterval", "SignFlipTest"}:
+        if returned & {"BootstrapInterval", "SignFlipTest", "StudentInterval"}:
             guarded.add(name)
             assert next(iter(inspect.signature(f).parameters.values())).annotation == "PassLevel"
-    assert guarded == {"cluster_bootstrap_interval", "sign_flip_test"}
+    assert guarded == {"cluster_bootstrap_interval", "sign_flip_test", "student_t_interval"}
     for name, c in inspect.getmembers(metrics, inspect.isclass):
         names = {f.name for f in fields(c)} if hasattr(c, "__dataclass_fields__") else set()
         if names & {"p_value", "low_cm", "high_cm"}:
-            assert name in {"BootstrapInterval", "SignFlipTest"}
+            assert name in {"BootstrapInterval", "SignFlipTest", "StudentInterval"}
 
 
 def test_bootstrap_interval():
@@ -409,3 +409,26 @@ def test_echoes_without_a_wave_height_bin_are_counted():
 def test_retention_with_nothing_valid():
     r = retention_curve([NAN, NAN], [1.0, 1.0], [1.0, 1.0], [0.0, 2.0], [0.5])
     assert r.retained_fraction.tolist() == [0.0] and np.isnan(r.robust_spread_cm[0])
+
+
+def test_student_interval_matches_scipy_and_a_hand_case():
+    # values 1, 2, 3: mean 2, sd 1, t(0.975, 2) = 4.302653, half width 4.302653 / sqrt(3)
+    s = metrics.student_t_interval(PassLevel(np.arange(3), np.array([1.0, 2.0, 3.0])))
+    assert s.estimate == 2.0
+    assert s.high - 2.0 == pytest.approx(4.302652729911275 / np.sqrt(3))
+    x = np.random.default_rng(1).normal(0.4, 1, 12)
+    s = metrics.student_t_interval(PassLevel(np.arange(12), x))
+    reference = stats.ttest_1samp(x, 0.0)
+    assert s.p_value == pytest.approx(reference.pvalue)
+    assert (s.low, s.high) == pytest.approx(tuple(reference.confidence_interval(0.95)))
+
+
+def test_student_interval_refuses_echoes():
+    with pytest.raises(TypeError):
+        metrics.student_t_interval(np.arange(10.0))
+
+
+def test_holm_hand_case():
+    # sorted 0.01, 0.02, 0.03, 0.04 times 4, 3, 2, 1 -> 0.04, 0.06, 0.06, 0.04, then never down
+    p = metrics.holm({"d": 0.04, "a": 0.01, "c": 0.03, "b": 0.02})
+    assert p == pytest.approx({"a": 0.04, "b": 0.06, "c": 0.06, "d": 0.06})

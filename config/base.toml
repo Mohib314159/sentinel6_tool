@@ -1,0 +1,50 @@
+# Settings shared by every comparison. A comparison file adds [a] and [b] and may override
+# anything here. The bundle stores the merged result and its SHA-256.
+
+[data]
+selection = "data/selection/passes.csv"
+l1b_collection = "JASON_CS_S6A_L1B_ALT_HR_NTC_G01"
+l2_collection = "JASON_CS_S6A_L2_ALT_HR_STD_OST_NTC_G01"
+min_coast_km = 20.0
+
+[retracker]                       # gates count from 0, ranges are half-open
+noise_gates = [26, 38]
+usable_gates = [26, 242]
+threshold = 0.5                   # of the height above noise
+peak_min_fraction = 1.0           # 1 = highest peak, 0.5 = first peak above half of it
+peak_min_snr = 5.0
+
+[bands]                           # significant wave height, metres
+edges_m = [0, 1, 2, 3, 4, 6, 8]
+primary = [1, 2, 3, 4]            # 1-2, 2-3, 3-4, 4-6 m, equal weight
+calm = 1
+rough = 4
+min_echoes = 300                  # per pass and band
+min_passes = 6                    # for an interval
+
+[averaging]
+records = [1, 2, 4, 8, 16, 32]    # neighbours averaged
+reference = 16                    # about 5 km, used for the decision
+window = 256                      # records per window, one straight line removed from each
+min_valid = 0.9                   # share of a window that must be valid
+min_windows = 3                   # per pass and band
+edit_limit = 5.0                  # an outlier is this many local robust spreads away from
+edit_records = 129                # the median of this many neighbours (about 40 km)
+
+[controlled]
+deltas_gates = [-1.0, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0]
+echoes_per_band = 100             # per pass
+
+[simulated]                       # a simplified echo, not a Sentinel-6 model
+echoes = 2000
+looks = [50, 150, 322]
+snr = [10, 30, 100]               # peak over noise floor
+edge_gates = [1.5, 2.5, 4.0, 6.0, 9.0]
+epoch_gate = 100.3
+decay_gates = 60.0
+tail_fraction = 0.1
+oversampling = 2.46875            # 2 * 395 / 320, gates per independent sample
+
+[inference]
+level = 0.95
+seed = 20261225

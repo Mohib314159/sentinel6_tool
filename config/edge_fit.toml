@@ -1,0 +1,13 @@
+extends = "base.toml"
+name = "edge_fit"
+title = "Two-point crossing against a straight line fitted to the edge"
+
+[a]
+label = "A: half-power crossing"
+estimator = "threshold"
+filter = "none"
+
+[b]
+label = "B: fitted edge"
+estimator = "edge_fit"
+filter = "none"

@@ -1,7 +1,7 @@
 [project]
 name = "s6retrack"
 version = "0.1.0"
-description = "Does smoothing a Sentinel-6A radar echo help a simple range estimator, and what does it cost?"
+description = "Compare two ways of processing the same Sentinel-6A radar echoes: precision, sea-state shift, averaging."
 requires-python = ">=3.12,<3.14"
 dependencies = [
   "numpy>=2.1",

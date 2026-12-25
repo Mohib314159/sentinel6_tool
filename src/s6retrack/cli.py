@@ -1,4 +1,4 @@
-"""Command line. Exit codes: 0 ok, 1 expected failure, 2 bad usage or not implemented."""
+"""Command line. Exit codes: 0 ok, 1 expected failure, 2 bad usage."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .bundle import NotRegistered, build_bundle, copy_to_site, replay, write_bundle
+from .config import fingerprint, load_config
 from .download import (
     MAX_WORKERS,
     Downloaded,
@@ -17,8 +19,6 @@ from .download import (
 )
 from .provenance import ProvenanceError, build_manifest, write_manifest
 from .schema import dump_schema, to_json, to_markdown
-
-NOT_IMPLEMENTED = ("study", "site-data")
 
 
 def _download(args: argparse.Namespace) -> int:
@@ -68,6 +68,29 @@ def _manifest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compare(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    folder = write_bundle(build_bundle(config, args.role, args.workers), args.out / args.role)
+    print(f"wrote {folder}")
+    return 0
+
+
+def _replay(args: argparse.Namespace) -> int:
+    print("\n".join(replay(args.example)))
+    return 0
+
+
+def _site_data(args: argparse.Namespace) -> int:
+    print("copied", ", ".join(copy_to_site(args.bundles, args.out)))
+    return 0
+
+
+def _fingerprint(args: argparse.Namespace) -> int:
+    for path in args.configs:
+        print(f"{fingerprint(load_config(path))}  {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="s6retrack", description="Sentinel-6A echo study tools.")
     parser.add_argument("--version", action="version", version=f"s6retrack {__version__}")
@@ -99,22 +122,34 @@ def build_parser() -> argparse.ArgumentParser:
     note.add_argument("--out", type=Path, required=True)
     note.set_defaults(run=_manifest)
 
-    for name in NOT_IMPLEMENTED:
-        commands.add_parser(name, help="not implemented yet", add_help=False)
+    pair = commands.add_parser("compare", help="run A against B and write the result folder")
+    pair.add_argument("config", type=Path, help="for example config/main.toml")
+    pair.add_argument("--role", choices=["development", "test"], default="development")
+    pair.add_argument("--out", type=Path, default=Path("bundles"))
+    pair.add_argument("--workers", type=int, help="processes (default: up to 4)")
+    pair.set_defaults(run=_compare)
+
+    again = commands.add_parser("replay", help="run one stored example echo again")
+    again.add_argument("example", type=Path, help="examples/NAME.json of a result folder")
+    again.set_defaults(run=_replay)
+
+    copy = commands.add_parser("site-data", help="copy result folders to the website")
+    copy.add_argument("bundles", type=Path, help="for example bundles/test")
+    copy.add_argument("--out", type=Path, default=Path("site/data"))
+    copy.set_defaults(run=_site_data)
+
+    prints = commands.add_parser("fingerprint", help="SHA-256 of merged settings")
+    prints.add_argument("configs", nargs="+", type=Path)
+    prints.set_defaults(run=_fingerprint)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
-    args, extra = parser.parse_known_args(argv)
-    if args.command in NOT_IMPLEMENTED:
-        print(f"error: '{args.command}' is not implemented yet", file=sys.stderr)
-        return 2
-    if extra:
-        parser.error(f"unrecognized arguments: {' '.join(extra)}")
+    args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (DownloadError, ProvenanceError, OSError) as error:
+    except (DownloadError, ProvenanceError, NotRegistered, OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

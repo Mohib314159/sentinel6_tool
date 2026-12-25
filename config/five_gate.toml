@@ -1,0 +1,13 @@
+extends = "base.toml"
+name = "five_gate"
+title = "Original echo against five-gate smoothing"
+
+[a]
+label = "A: original"
+estimator = "threshold"
+filter = "none"
+
+[b]
+label = "B: smoothed [1,4,6,4,1]/16"
+estimator = "threshold"
+filter = "five_gate"

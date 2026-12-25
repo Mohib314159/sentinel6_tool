@@ -15,6 +15,7 @@ from s6retrack.filters import FIVE_GATE, KERNELS, THREE_GATE, rms_width, smooth
 from s6retrack.retrack import (
     BATCH_ECHOES,
     edge_fit,
+    edge_fit_many,
     noise_level,
     retrack,
     retrack_one,
@@ -674,3 +675,24 @@ def test_edge_fit_uses_the_smoothed_echo():
     already_smooth = smooth(power, THREE_GATE)[1:-1]  # gate 0 here is gate 1 above
     b = edge_fit(already_smooth, RetrackConfig((1, 11), (2, 96)))
     assert a["gate"] == pytest.approx(b["gate"] + 1, abs=1e-9)
+
+
+def test_edge_fit_many_equals_edge_fit():
+    rng = np.random.default_rng(3)
+    gates = np.arange(160)
+    centre, width = rng.uniform(40, 120, 400), rng.uniform(0.3, 9, 400)
+    edge = 1 / (1 + np.exp(-(gates - centre[:, None]) / width[:, None]))
+    w = (0.05 + edge * np.exp(-np.clip(gates - centre[:, None], 0, None) / 40)) * 1000
+    w *= rng.gamma(30, 1 / 30, w.shape)
+    w[:5] = 0
+    w[5:10, 70] = np.nan
+    w[:, 150:] = 0
+    for kernel in ((1.0,), (0.25, 0.5, 0.25)):
+        cfg = RetrackConfig(noise_gates=(3, 15), usable_gates=(3, 145), kernel=kernel)
+        many = edge_fit_many(w, cfg)
+        one = [edge_fit(row, cfg) for row in w]
+        assert {int(r["n_fit"]) for r in one} > {0, 1, 2, 3}  # short and long fits both occur
+        for name in ("gate", "slope", "rms_residual"):
+            np.testing.assert_allclose(many[name], [r[name] for r in one], rtol=1e-9, atol=1e-9)
+        assert many["n_fit"].tolist() == [r["n_fit"] for r in one]
+        assert many["flags"].tolist() == [int(r["flags"]) for r in one]

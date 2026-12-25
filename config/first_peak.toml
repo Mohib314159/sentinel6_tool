@@ -1,0 +1,16 @@
+extends = "base.toml"
+name = "first_peak"
+title = "Same as main, but trusting the first peak above half height"
+
+[retracker]
+peak_min_fraction = 0.5
+
+[a]
+label = "A: original"
+estimator = "threshold"
+filter = "none"
+
+[b]
+label = "B: smoothed [1,2,1]/4"
+estimator = "threshold"
+filter = "three_gate"

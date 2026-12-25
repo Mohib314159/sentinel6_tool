@@ -448,3 +448,51 @@ def edge_fit(power_1d, cfg: RetrackConfig, low: float = 0.2, high: float = 0.8) 
     if np.isnan(out["gate"]):
         out["flags"] |= Flag.NO_CROSSING
     return out
+
+
+def edge_fit_many(waveforms_2d, cfg: RetrackConfig, low: float = 0.2, high: float = 0.8) -> dict:
+    """`edge_fit` for many echoes at once. Same answers, as arrays under the same names."""
+    if not 0 <= low < cfg.threshold < high <= 1:
+        raise ValueError("need 0 <= low < threshold < high <= 1")
+    base = retrack(waveforms_2d, replace(cfg, interpolate=True))
+    n = base.gate.size
+    out = {name: np.full(n, np.nan) for name in ("gate", "slope", "rms_residual")}
+    out |= {"n_fit": np.zeros(n, dtype=np.int64), "flags": base.flags.copy()}
+    for i in range(0, n, BATCH_ECHOES):
+        row = i + np.flatnonzero(~np.isnan(base.gate[i : i + BATCH_ECHOES]))
+        if row.size:
+            _edge_fit_batch(_as_float(waveforms_2d[row]), cfg, low, high, base, row, out)
+    return out
+
+
+def _edge_fit_batch(raw, cfg, low, high, base: RetrackResult, row, out) -> None:
+    y = smooth(padding_to_nan(raw), cfg.kernel)
+    noise, peak = base.noise[row][:, None], base.peak_gate[row][:, None]
+    level = (y - noise) / (base.peak_power[row][:, None] - noise)
+    gates = np.arange(y.shape[1])
+    inside = (level >= low) & (level <= high) & (gates >= cfg.usable_gates[0]) & (gates <= peak)
+    # Gates joined to the crossing: no gate outside the band lies between them and it.
+    before = np.floor(base.gate[row])[:, None]
+    left, right = gates <= before, gates > before
+    broken_left = np.cumsum((~inside & left)[:, ::-1], axis=1)[:, ::-1]
+    broken_right = np.cumsum(~inside & right, axis=1)
+    used = (left & (broken_left == 0)) | (right & (broken_right == 0))
+    n_fit = used.sum(axis=1)
+    out["n_fit"][row] = n_fit
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        value = np.where(used, level, 0.0)
+        middle = (used * gates).sum(axis=1) / n_fit
+        d = np.where(used, gates - middle[:, None], 0.0)
+        a = value.sum(axis=1) / n_fit
+        slope = (d * value).sum(axis=1) / (d**2).sum(axis=1)
+        residual = np.where(used, value - (a[:, None] + slope[:, None] * d), 0.0)
+        rms = np.sqrt((residual**2).sum(axis=1) / (n_fit - 2))
+        gate = middle + (cfg.threshold - a) / slope
+    fitted = n_fit >= 3
+    out["slope"][row] = np.where(fitted, slope, np.nan)
+    out["rms_residual"][row] = np.where(fitted, rms, np.nan)
+    first = used.argmax(axis=1)
+    ok = fitted & (slope > 0) & (gate >= first) & (gate <= first + n_fit - 1)
+    out["gate"][row] = np.where(ok, gate, np.nan)
+    out["flags"][row[~ok]] |= np.uint32(int(Flag.NO_CROSSING))

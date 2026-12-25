@@ -98,9 +98,11 @@ def running_median(x: FloatArray, seg: NDArray[np.int64], window: int, least: in
     for start, stop in seg:
         padded = np.pad(x[start:stop], half, constant_values=np.nan)
         view = np.lib.stride_tricks.sliding_window_view(padded, window)
-        enough = np.count_nonzero(~np.isnan(view), axis=1) >= least
-        if enough.any():
-            out[start:stop][enough] = np.nanmedian(view[enough], axis=1)
+        count = np.count_nonzero(~np.isnan(view), axis=1)
+        ok = np.flatnonzero(count >= max(least, 1))
+        ranked, n = np.sort(view[ok], axis=1), count[ok]  # NaN sorts last
+        row = np.arange(ok.size)
+        out[start + ok] = (ranked[row, (n - 1) // 2] + ranked[row, n // 2]) / 2
     return out
 
 
