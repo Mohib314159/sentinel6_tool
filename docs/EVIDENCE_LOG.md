@@ -16,6 +16,7 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | 2026-12-25 | `check_range_closure.py`, `first_echo.py`, `inventory.py`, F06 file listings, first echo figure | no |
 | 2026-12-25 | `units.py`, `match.py`, `metrics.py`, `docs/METHOD_STATS.md`. Simulated and hand-computed tests only | no |
 | 2026-12-25 | G01 file listings, first G01 echo, G01 range check | no |
+| 2026-12-25 | `filters.py`, `retrack.py`, `docs/METHOD_RETRACKER.md` | no |
 
 ## Checked, and how
 

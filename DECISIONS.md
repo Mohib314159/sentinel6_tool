@@ -37,3 +37,12 @@ What, why, and what was rejected. Newest at the bottom.
 - **The number of blank gates varies.** Of 36,338 screened echoes, 35,944 have 268 blank gates, 209 have none (a different on-board mode, RAW instead of RMC) and the rest have up to 322. A fixed mask would be wrong, so each echo's own block is used. Whether RAW echoes stay in the study is decided in the pre-registration.
 - **This pass is a development pass.** Its results have been looked at, so it can never be a test pass.
 - **Gate spacing is tested separately.** The range equation cannot test it, because the published epoch is in seconds. Fitting the half-power crossing of 7,796 echoes against the epoch gives 1.2561 ns against 1.2658 ns in the file, 0.8% lower. That rules out a missed factor of 2 or a 320 MHz spacing. It does not explain the 0.8%; wave height varying along the pass is one candidate.
+
+## 2026-12-25: retracker accepted
+
+- **Smoothing does two different things, and they pull in opposite directions.** It lowers the peak, which moves the half-power crossing earlier. It can also erase an early bump so that a later peak is chosen, which moves the crossing later. On 3,000 rehearsal echoes (F06, untuned) the three-gate filter gave -0.17 gate from the first and +0.09 from the second; five gates gave -0.29 and +0.10. The study reports both parts, never only the total.
+- **`peak_min_fraction` can decide the sign of the headline result,** so it is fixed in the pre-registration, and the study also reports what happens at other values.
+- **Noise level is a mean, not a median.** A median floor would move when the filter changes and look like an effect of smoothing on range.
+- **Filter outputs exist only where every sample under the kernel exists.** Rejected: rescaling at the edges, which moves a straight ramp by up to 0.55 gate.
+- **`MULTI_PEAK` is a weak quality rule as it stands.** It fires on about half of ordinary ocean echoes. The quality rule needs a better score, chosen on development passes.
+- **Checked by the lead:** the predicted -1/4 and -3/8 gate shifts on a triangular echo, recomputed without using the package.
