@@ -1,0 +1,83 @@
+{
+ "echoes": "1000 evenly spaced open-ocean echoes of development pass 056/091",
+ "n_waveforms": 1000,
+ "n_gates": 512,
+ "repeats": 3,
+ "python": "3.13.18",
+ "numpy": "2.5.5",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "kernels": {
+  "identity": {
+   "retrack_one_loop": {
+    "best_us": 171.36149999999972,
+    "median_us": 171.6471880000001,
+    "peak_extra_memory_bytes": 453512
+   },
+   "retrack": {
+    "best_us": 9.260296999999973,
+    "median_us": 9.410270999999693,
+    "peak_extra_memory_bytes": 2697544
+   },
+   "edge_fit_loop": {
+    "best_us": 215.19369200000017,
+    "median_us": 231.78306100000069,
+    "peak_extra_memory_bytes": 269968
+   },
+   "speedup_best": 18.504968037202286,
+   "parity": {
+    "flags_identical": true,
+    "same_echoes_failed": true,
+    "n_compared": 1000,
+    "max_gate_difference": 0.0
+   }
+  },
+  "three_gate": {
+   "retrack_one_loop": {
+    "best_us": 176.3001089999996,
+    "median_us": 176.46788299999994,
+    "peak_extra_memory_bytes": 467720
+   },
+   "retrack": {
+    "best_us": 11.879859999998743,
+    "median_us": 11.891020000000196,
+    "peak_extra_memory_bytes": 5429240
+   },
+   "edge_fit_loop": {
+    "best_us": 245.75489200000078,
+    "median_us": 248.92853999999963,
+    "peak_extra_memory_bytes": 283968
+   },
+   "speedup_best": 14.840251400270562,
+   "parity": {
+    "flags_identical": true,
+    "same_echoes_failed": true,
+    "n_compared": 1000,
+    "max_gate_difference": 0.0
+   }
+  },
+  "five_gate": {
+   "retrack_one_loop": {
+    "best_us": 274.0203319999992,
+    "median_us": 274.149113,
+    "peak_extra_memory_bytes": 467672
+   },
+   "retrack": {
+    "best_us": 11.868419000000685,
+    "median_us": 12.006849999998792,
+    "peak_extra_memory_bytes": 5416456
+   },
+   "edge_fit_loop": {
+    "best_us": 220.4339089999987,
+    "median_us": 237.04042299999983,
+    "peak_extra_memory_bytes": 284208
+   },
+   "speedup_best": 23.08819161170358,
+   "parity": {
+    "flags_identical": true,
+    "same_echoes_failed": true,
+    "n_compared": 1000,
+    "max_gate_difference": 0.0
+   }
+  }
+ }
+}

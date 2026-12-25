@@ -66,3 +66,13 @@ Eight development passes, 324,000 open-ocean echoes. These are tuning numbers, n
 - **Quality rule: compare an echo's edge width with the median of its neighbours.** Chosen from nine scores. The obvious score, how far smoothing moves the answer, threw away far more rough-sea echoes and is kept as the counter-example. The best-scoring one used the range itself and was rejected as circular.
 - **Rejected as a quality rule:** `MULTI_PEAK`, which flags nearly every rough-sea echo.
 - An agent's file search opened one L2 file outside the study (cycle 118 pass 57, counts only). It is not a study pass.
+
+## 2026-12-25: the brief changed
+
+- **New question, same data.** The first brief led to a study of quality rules. The author's intended brief asks for a tool that compares two configurations at a fixed averaging distance and asks whether correlation changes the choice. Carried over unchanged: download, checksums, range formula, matching, retracker, delay test, pass selection. Dropped: the quality-score study and the technical note.
+- **Same repository.** The brief asks for a separate `s6-performance` repository. The author chose to stay here because the website is already connected to it, and this repository is already separate from Otherwise.
+- **Highest peak stays the main rule,** the brief's "first credible peak" being the one that must pass the noise test. Taking the first peak above half height is kept as its own comparison (`config/first_peak.toml`), because on development passes it mistakes early bumps for the edge in rough seas, and smoothing then looks better than it is.
+- **Scatter is the standard deviation of block averages of altitude minus range minus mean sea surface,** in windows of 256 records with a straight line removed. It is shown three ways for the same quantity: neighbours unrelated, with measured correlation, and measured directly. Because a line was removed, the first uses `(1/n - 2/W) / (1 - 2/W)` instead of `1/n`; without that the three would not describe the same thing.
+- **A rule against long disturbances was added.** See `docs/FAILURE.md`.
+- **The shift is charged to B only after one constant is removed.** A constant can be calibrated out. The part that varies with sea state cannot, without a further correction.
+- **No threshold for "worth it".** An early draft had one (5% gain). It was dropped because the development value sat right on it, so the answer would have been decided by the threshold.

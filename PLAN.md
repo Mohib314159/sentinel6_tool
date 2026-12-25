@@ -1,42 +1,36 @@
 # Plan
 
-**Question.** As waves get higher, does smoothing a radar echo make a simple range estimate more repeatable, and does it shift the answer? Can a quality rule remove large errors without just throwing away rough seas?
+**The decision.** At a fixed averaging distance along the track, does light smoothing of each echo improve range precision without a shift that depends on sea state? Does allowing for correlation between neighbouring echoes change which option you would pick?
 
-**Data.** Sentinel-6A Poseidon-4 HR, baseline G01: L1B echoes (`10.5067/S6AP4-1BHNTR-G01`) and the matching L2 ocean product (`10.5067/S6AP4-2HSNTR-G01`).
+**A** is the half-power crossing on the original echo. **B** is the same after a [1,2,1]/4 filter across range gates. Same echoes, same rules. A negative or unclear answer is a result.
 
-## How the work is split
+This replaces an earlier, broader plan. The data path, the range formula, the retracker, matching, delay test and pass selection carried over. The quality-score study did not.
 
-Speed comes from running in parallel everything that does not depend on real data, and from never letting two agents edit the same file. Correctness comes from four gates that nothing skips.
+## How the tool is laid out
 
-| Wave | What | Who | Needs |
-|---|---|---|---|
-| 0 | Scaffold, shared types, signs, deploy config | lead | nothing |
-| 1 | Research: L1B conventions, L2 conventions, prior art and design, access and licence | 3 Opus, 1 Sonnet | nothing |
-| 1 | Build on analytic signals: retracker, delay engine, matching with metrics, download with schema report | 3 Opus, 1 Sonnet | wave 0 |
-| **Gate A** | **One matched pair, one echo, gate to metres, every term cited** | lead, then a red team | NASA login, wave 1 |
-| 2 | Pre-registration, pass selection, development and test split | lead, then a red team | Gate A |
-| **Gate B** | **Pre-registration committed before any test pass is opened** | author signs off | wave 2 |
-| 3 | Study on real passes, delay recovery on real echoes, timing | lead, one process per pass | Gate B |
-| **Gate C** | **Red team attacks physics, statistics and code, each separately** | 3 Opus, read only | wave 3 |
-| 4 | Site, technical note, walkthrough, questions, CV bullets, evidence log | 1 Opus, 2 Sonnet | Gate C |
-| **Gate D** | **Every number on the site and in the note traced to the run file** | 1 Opus, read only | wave 4 |
-
-## File ownership
-
-| Files | Owner |
+| Step | Module |
 |---|---|
-| `contracts.py`, `config/`, `docs/PREREGISTRATION.md`, `DECISIONS.md` | lead only |
-| `retrack.py`, `filters.py` and their tests | retracker agent |
-| `delay.py`, `synthetic.py` and their tests | delay agent |
-| `units.py`, `match.py`, `metrics.py` and their tests | matching agent |
-| `download.py`, `schema.py`, `provenance.py`, `cli.py` and their tests | data agent (Sonnet) |
-| `docs/research/*` | one file per research agent |
-| `site/` | site agent, after Gate C |
+| Download, checksums, manifest | `download.py`, `provenance.py`, `schema.py` |
+| Read and match one pass, refuse a file that breaks a convention | `passes.py`, `match.py`, `units.py` |
+| Smooth an echo, find the crossing | `filters.py`, `retrack.py`, `estimators.py` (plug-in point) |
+| Run A and B on one pass | `experiment.py` |
+| Averaging and correlation | `averaging.py` |
+| Known delays on real echoes, simulated echoes and tracks | `recovery.py`, `delay.py`, `simulated.py`, `synthetic.py` |
+| Intervals over passes, decision, result folder | `metrics.py`, `bundle.py`, `plots.py` |
+| Settings | `config/*.toml` |
+| Website, shows result folders and computes nothing | `site/` |
 
-## If absolute range does not close
+One command makes one result folder: `uv run s6retrack compare config/main.toml`.
 
-If the L1B and L2 ranges cannot be reconciled from documented terms, the study drops absolute comparison and reports only paired differences from the same echo, where every shared term cancels. The gap is reported. It is not fitted away.
+## Order of work
 
-## If time runs short
+1. Units and data path on one real pair. Done.
+2. Tune on 8 development passes only. Done.
+3. Independent review of method and code, before anything is frozen.
+4. Freeze settings and decision rule in `docs/PREREGISTRATION.md` and commit. The test echoes cannot be downloaded or run before that.
+5. One run on 12 held-out passes.
+6. Website, walkthrough, questions, and a trace of every published number to the result folder.
 
-Validated units and matched data, then the paired comparison, then delay recovery, then defensible results, then site polish.
+## If something is blocked
+
+Correct data and units first, then paired real comparisons, known-delay recovery, covariance and held-out passes, then extra estimators and polish.

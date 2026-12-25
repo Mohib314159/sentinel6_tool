@@ -33,6 +33,7 @@ from .metrics import MAD_TO_SIGMA, p95_abs_cm, robust_spread_cm
 from .passes import CM_PER_GATE, REF_GATE, PassData, running_median
 
 BoolArray = NDArray[np.bool_]
+EPOCH = np.datetime64("2000-01-01T00:00:00", "ms")  # zero of the product's UTC time
 JUMP_CM = 30.0
 """A pair this far apart has chosen different parts of the echo, not refined the same edge."""
 
@@ -59,8 +60,11 @@ def sea_level_cm(data: PassData, range_: FloatArray) -> FloatArray:
 def keep_mask(
     level_cm: FloatArray, seg: NDArray[np.int64], limit: float, records: int
 ) -> BoolArray:
-    """Hampel rule: at most `limit` local robust spreads away from the local median."""
-    least = records // 2 + 1
+    """Hampel rule: at most `limit` local robust spreads away from the local median.
+
+    A quarter of the neighbours is enough, so the rule also works at the end of a segment.
+    """
+    least = records // 4
     away = np.abs(level_cm - running_median(level_cm, seg, records, least))
     spread = MAD_TO_SIGMA * running_median(away, seg, records, least)
     with np.errstate(invalid="ignore"):
@@ -194,7 +198,7 @@ def reduce_pass(data: PassData, run: dict, cfg: Mapping) -> dict:
         "pass": data.key,
         "cycle": data.cycle,
         "number": data.number,
-        "utc_year": int(str(np.datetime64("2000-01-01") + int(data.time_s[0] // 86400))[:4]),
+        "utc_year": int(str(EPOCH + np.timedelta64(int(data.time_s[0]), "s"))[:4]),
         "funnel": data.funnel,
         "checks": data.checks,
         "ground_step_m": float(np.median(step)),
@@ -239,7 +243,7 @@ def describe_echo(data: PassData, run: dict, i: int, cfg: Mapping, *, half: int 
         "record": i,
         "l1b_record_counter": int(data.record_counter[i]),
         "files": data.files,
-        "utc": str(np.datetime64("2000-01-01T00:00:00", "ms") + round(data.time_s[i] * 1e3)),
+        "utc": str(EPOCH + np.timedelta64(round(data.time_s[i] * 1e3), "ms")),
         "latitude": float(data.latitude[i]),
         "longitude": float(data.longitude[i]),
         "swh_m": float(data.swh_m[i]),
