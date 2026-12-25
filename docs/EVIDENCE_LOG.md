@@ -12,6 +12,7 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 |---|---|---|
 | 2026-12-25 | Scaffold, `contracts.py`, PLAN.md, DECISIONS.md | no |
 | 2026-12-25 | Source research in `docs/research/` | no |
+| 2026-12-25 | `download.py`, `schema.py`, `provenance.py`, `cli.py` and tests. Offline tests only: no real NASA download tried yet | no |
 
 ## Unchecked assumptions
 
