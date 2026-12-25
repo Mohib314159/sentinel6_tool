@@ -1,0 +1,17 @@
+# Render Blueprint: free static site, no build step. Dashboard -> New -> Blueprint.
+services:
+  - type: web
+    runtime: static
+    name: s6-retracking
+    buildCommand: echo "static files, nothing to build"
+    staticPublishPath: site
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
