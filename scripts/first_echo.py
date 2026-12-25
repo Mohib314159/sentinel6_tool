@@ -56,6 +56,9 @@ def compute(l1b: str, l2: str) -> tuple[dict, np.ndarray]:
         epoch_s = float(b["epoch_ocean"][i])
         l2_range_m = float(b["range_ocean"][i])
         info = {
+            "baseline": f1.source.split()[-1],
+            "cycle": int(f1.cycle_number),
+            "pass": int(f1.pass_number),
             "l1b_file": Path(l1b).name,
             "l2_file": Path(l2).name,
             "record_index": i,
@@ -135,9 +138,9 @@ def draw(info: dict, power: np.ndarray, out: Path) -> None:
     zoom.text(epoch + 0.7, 0.05, f"L2 epoch\ngate {epoch:.2f}", color=INK)
     zoom.set(ylim=(0, 1.05), xlim=(lo, hi - 1))
     zoom.set_title("Leading edge", loc="left", color=INK, fontsize=11)
-    fig.text(0.008, 0.012, "Sentinel-6A L1B HR, baseline F06, cycle 38 pass 18, record "
+    fig.text(0.008, 0.012, f"Sentinel-6A L1B HR, baseline {info["baseline"]}, cycle {info["cycle"]} pass {info["pass"]}, record "
              f"{info['l1b_record_counter']}, wave height {info['l2_swh_m']:.2f} m. "
-             "Contains modified Copernicus Sentinel data 2021.", color=MUTED, fontsize=8.5)
+             f"Contains modified Copernicus Sentinel data {info["time_utc"][:4]}.", color=MUTED, fontsize=8.5)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out, dpi=170)
 

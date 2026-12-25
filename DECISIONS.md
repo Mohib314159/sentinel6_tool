@@ -29,3 +29,11 @@ What, why, and what was rejected. Newest at the bottom.
 - **`contracts.py` docstring no longer names `io.py`,** which does not exist. No type changed.
 - **Each correction is added unless it is given a sign of -1 explicitly.** The rule lives in `units.py`.
 - **This project has its own cloud environment, `sentinel6_tool`,** limited to NASA, EUMETSAT and Copernicus hosts and package registries, so the NASA token is not shared with other projects.
+
+## 2026-12-25: Gate A on the study's own baseline (G01), cycle 38 pass 18
+
+- **The range equation holds in G01.** L2 range minus (tracker + c * epoch / 2) is 0.0000 cm, robust spread 0.0043 cm, 56,150 records. Records match one to one: 63,361 each, same counters, times within 0.6 microseconds. Reference gate 256, spacing 0.1897 m and oversampling 2 are unchanged from F06.
+- **G01 has two published ocean ranges.** `range_ocean` and a new `range_ocean_nr` from a numerical retracker. Both close to within rounding (0.01 cm at most for the second). On screened echoes of this pass the second is 1.53 cm shorter in the median, spread 0.65 cm. Which one is the comparator is fixed in the pre-registration, before the study runs. The gap between them also shows how far two official answers differ.
+- **The number of blank gates varies.** Of 36,338 screened echoes, 35,944 have 268 blank gates, 209 have none (a different on-board mode, RAW instead of RMC) and the rest have up to 322. A fixed mask would be wrong, so each echo's own block is used. Whether RAW echoes stay in the study is decided in the pre-registration.
+- **This pass is a development pass.** Its results have been looked at, so it can never be a test pass.
+- **Gate spacing is tested separately.** The range equation cannot test it, because the published epoch is in seconds. Fitting the half-power crossing of 7,796 echoes against the epoch gives 1.2561 ns against 1.2658 ns in the file, 0.8% lower. That rules out a missed factor of 2 or a 320 MHz spacing. It does not explain the 0.8%; wave height varying along the pass is one candidate.
