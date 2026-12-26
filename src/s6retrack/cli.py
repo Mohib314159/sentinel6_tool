@@ -8,8 +8,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .bundle import NotRegistered, build_bundle, copy_to_site, replay, write_bundle
-from .config import fingerprint, load_config
+from .bundle import (
+    NotRegistered,
+    build_bundle,
+    calibrate,
+    copy_to_site,
+    replay,
+    write_bundle,
+)
+from .config import fingerprint, load_config, store_calibration
 from .download import (
     MAX_WORKERS,
     Downloaded,
@@ -75,6 +82,14 @@ def _compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _calibrate(args: argparse.Namespace) -> int:
+    for path in args.configs:
+        offset = calibrate(load_config(path), args.workers)
+        store_calibration(path, offset)
+        print(f"{path}: offset {offset:.4f} cm, from development passes")
+    return 0
+
+
 def _replay(args: argparse.Namespace) -> int:
     print("\n".join(replay(args.example)))
     return 0
@@ -128,6 +143,11 @@ def build_parser() -> argparse.ArgumentParser:
     pair.add_argument("--out", type=Path, default=Path("bundles"))
     pair.add_argument("--workers", type=int, help="processes (default: up to 4)")
     pair.set_defaults(run=_compare)
+
+    fix = commands.add_parser("calibrate", help="fix the offset of B, on development passes")
+    fix.add_argument("configs", nargs="+", type=Path)
+    fix.add_argument("--workers", type=int, help="processes (default: up to 4)")
+    fix.set_defaults(run=_calibrate)
 
     again = commands.add_parser("replay", help="run one stored example echo again")
     again.add_argument("example", type=Path, help="examples/NAME.json of a result folder")

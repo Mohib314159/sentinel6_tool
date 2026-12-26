@@ -68,7 +68,7 @@ function showChoice(bundle) {
   const row = decision.by_length.find((r) => r.records === decision.reference_records);
   $("choice").replaceChildren(
     `Choice at ${num(decision.km_at_reference, 1)} km (${num(row.records, 0)} records): `,
-    h("strong", {}, row.measured.choice), `. ${decision.correlation_answer} `,
+    h("strong", {}, row.measured.choice), `. ${decision.correlation_answer} ${decision.sensitivity_answer} `,
     `The percentages are for windows of ${num(decision.window_km, 0)} km with a straight line taken out.`);
 }
 

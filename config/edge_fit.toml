@@ -11,3 +11,7 @@ filter = "none"
 label = "B: fitted edge"
 estimator = "edge_fit"
 filter = "none"
+
+[calibration]                     # written by `s6retrack calibrate`
+offset_cm = -1.4606              # mean of B minus A, development passes only
+settings_sha256 = "af1d726ee956f467228378f83c0f64842e1d13ba0a05245e02315ecc6b398b27"

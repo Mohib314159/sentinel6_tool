@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
@@ -24,6 +25,38 @@ def load_config(path: Path) -> dict:
     here = json.loads(text) if path.suffix == ".json" else tomllib.loads(text)
     parent = here.pop("extends", None)
     return _merge(load_config(path.parent / parent), here) if parent else here
+
+
+class NotCalibrated(ValueError):
+    """The switching decision needs an offset that was fixed for exactly these settings."""
+
+
+def settings_sha256(config: Mapping) -> str:
+    """Fingerprint of everything except the calibration, which depends on the rest."""
+    return fingerprint({k: v for k, v in config.items() if k != "calibration"})
+
+
+def require_calibrated(config: Mapping) -> None:
+    c = config.get("calibration")
+    if not c:
+        raise NotCalibrated("no [calibration] yet: run `s6retrack calibrate` on this file")
+    if c["settings_sha256"] != settings_sha256(config):
+        raise NotCalibrated("settings changed since calibration: run `s6retrack calibrate` again")
+
+
+def store_calibration(path: Path, offset_cm: float) -> None:
+    """Write the offset at the end of a settings file, in place of an older one."""
+    path = Path(path)
+    if path.suffix != ".toml":
+        raise ValueError("only a .toml file can be calibrated")
+    text = re.sub(r"\n*\[calibration\][^\[]*", "\n", path.read_text(encoding="utf-8")).rstrip()
+    sha = settings_sha256(load_config(path))
+    path.write_text(
+        f"{text}\n\n[calibration]                     # written by `s6retrack calibrate`\n"
+        f"offset_cm = {offset_cm:.4f}              # mean of B minus A, development passes only\n"
+        f'settings_sha256 = "{sha}"\n',
+        encoding="utf-8",
+    )
 
 
 def fingerprint(config: Mapping) -> str:

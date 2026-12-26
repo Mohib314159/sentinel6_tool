@@ -10,16 +10,16 @@ At a fixed averaging distance along the track, does light smoothing of each echo
 
 ## Settings
 
-All numbers live in `config/`. The tool runs held-out passes only for settings whose fingerprint (`uv run s6retrack fingerprint config/main.toml`) is in this table.
+All numbers live in `config/`. The tool runs held-out passes only for settings whose fingerprint (`uv run s6retrack fingerprint config/main.toml`) is in this table, and only if code, settings and pass list have no uncommitted change. The offset is part of the fingerprint.
 
-| File | Role | Fingerprint |
-|---|---|---|
-| `config/main.toml` | The headline. Peak = highest sample. A: original, B: [1,2,1]/4 | `0aa5db0bde86f2d07e3fe9443a9745c52e91ad2e0478bce183ee4c8042413021` |
-| `config/first_peak.toml` | Supporting. Peak = first one above half of the highest. Printed beside the headline because it reversed the choice on development passes | `08f656f2545b24fb4fef31afc45893ec06c925302251e2cac20ccbb11cd42f09` |
-| `config/five_gate.toml` | Supporting. B: stronger smoothing, [1,4,6,4,1]/16 | `195ed5c153a98449b78613e6fb8aba3288c90cf6119832c493fae6857cd7f3e2` |
-| `config/edge_fit.toml` | Supporting. A second estimator: a fitted edge instead of a half-power crossing | `796094f52ee70cb4b43b50d8a7420a55c67f731bd5ea047065e48a09389e004f` |
+| File | Role | Fixed offset of B, cm | Fingerprint |
+|---|---|---|---|
+| `config/main.toml` | **Confirmatory.** Peak = highest sample. A: original, B: [1,2,1]/4 | -2.6047 | `d56bde77b2008cdeec94395771860807a76ab3e9cc544037a83ca348c7b2f56b` |
+| `config/first_peak.toml` | Supporting. Peak = first one above half of the highest. Printed beside the headline because it reversed the choice on development passes | 1.2668 | `0c1001f3594ec5a3fc0a86fc02e1e14c1da2a085d31d2a17a2ba93a19b52abde` |
+| `config/five_gate.toml` | Supporting. B: stronger smoothing, [1,4,6,4,1]/16 | -4.2554 | `01a019eb6b9dd59e06e83c4ef3026c40057c035e6f6636834662a697d62d8515` |
+| `config/edge_fit.toml` | Supporting. A second estimator: a fitted edge instead of a half-power crossing | -1.4606 | `fd8ff8e82c8cb0fc7aef62bbc796e86fef64db16b1a57e8254fd9abb3161b4cb` |
 
-`main` is the only headline. No result of the other three replaces it, whatever they show.
+`main` is the only headline. No result of the other three replaces it, whatever they show. All four are published.
 
 ## Which echoes count
 
@@ -28,34 +28,67 @@ All numbers live in `config/`. The tool runs held-out passes only for settings w
 - **Kept:** steady, answered, and within 5 local robust spreads in that configuration's own sea level.
 - **Common:** kept by A and by B. All paired numbers use these.
 - **Bands of wave height:** 0-1, 1-2, 2-3, 3-4, 4-6, 6-8 m, from the published 20 Hz value, median of 21 records. The four primary bands run from 1 to 6 m and have equal weight.
-- **Averaging:** windows of 256 records (about 78 km) with at least 90% common echoes and a straight line removed.
+- **Windows:** 256 records (about 78 km) with at least 90% common echoes and a straight line removed. A window belongs to the band of its median wave height.
+- **Blocks:** 16 records in a row inside a window. A block counts with at least 12 common echoes. Predictions use the number that is really there.
+
+## Which passes count
+
+A pass enters the three primary numbers and the choice only if **every** primary band has at least **300 common echoes and 3 windows**. Both are checked, because one does not imply the other. A pass that fails is left out of all of them together and named with the reason. From the published wave heights we already know that this will probably happen to pass 147/133. With fewer than 6 passes there is no interval, no test and no choice.
+
+No pass is left out for any other reason, and never because of its result.
 
 ## The three primary numbers
 
-One value per pass, averaged over the four primary bands. Averaging length: 16 records, about 5 km.
+One value per pass, the mean over the four primary bands. Averaging length: 16 records, about 5 km. Each is tested against zero.
 
-1. **Gain (%).** How much smaller the measured scatter of block averages is in B than in A. Tested against 0.
-2. **Noise removed (ratio).** The variance B removes from the block averages, divided by what unrelated noise would predict from single echoes. Tested against 1. Below 1: the noise that smoothing removes is itself correlated along the track.
-3. **Growth of the shift (cm).** Mean of B minus A at 4-6 m, minus the same at 1-2 m. Tested against 0.
+1. **Gain (%).** How much smaller the measured scatter of block averages is in B than in A.
+2. **Scaling excess (cm squared).** The variance B removes from the block averages, minus what it would be if it averaged down like unrelated noise, starting from single echoes.
+3. **Growth of the shift (cm).** Mean of B minus A at 4-6 m, minus the same at 1-2 m, over single echoes in their own band.
 
-Each gets a mean over passes, a 95% Student interval over passes, and a Holm-corrected p-value for the three together. The sign-flip p-value is printed beside it. A pass without enough data in all four bands (300 common echoes and 3 windows in each) is left out of these three and named. From the published wave heights we already know that this will probably happen to pass 147/133.
+## What counts as confirmed
+
+- Only in `main`, only on the held-out passes, only for these three numbers.
+- Test: two-sided Student t over passes. **Confirmed means: the p-value is below 0.05 after Holm's correction for the three.** The direction is the sign of the mean.
+- The 95% intervals are printed for each number on its own. They are not corrected and confirm nothing. If an interval leaves out zero and Holm's test does not confirm, we write "not confirmed" and say why.
+- Sign-flip p-values, corrected the same way, are a check that assumes less. If they disagree with a confirmed effect, the finding says so.
+- Everything else on the page is description: other lengths, other bands, the three supporting comparisons, the choice, and whether correlation changes it.
+
+| Result | What we will write |
+|---|---|
+| Number 1 confirmed, positive | Smoothing lowers the scatter of 5 km averages |
+| Number 1 confirmed, negative | Smoothing raises it |
+| Number 1 not confirmed | No confirmed effect, with the interval |
+| Number 3 confirmed | The shift depends on sea state, so the answer to "without a shift that depends on sea state" is no, even if B wins the choice |
+| Number 3 not confirmed | A change of the shift is not confirmed, with the interval. Never "there is none" |
+| Number 2 confirmed | The removed variance does not average down like unrelated noise. The cause is not identified |
+| Number 2 not confirmed | No departure found. Never "the noise is unrelated" |
+
+**Why number 2 cannot name a cause.** With a common sea S and errors a and b, var(A) - var(B) = var(a) - var(b) - 2 cov(S, b - a). The variance of S cancels, its covariance with b - a need not. Related noise and a B that follows the sea differently both move the number, in either direction, and can cancel (`docs/METHOD_STATS.md`, with simulated examples of each).
+
+The **ratio** of the two variances is printed as a description: ratio of the means over passes, with Fieller's 95% interval. If the lower number is not clearly above zero, that interval has no ends and the ratio is printed as "not defined", with both variances beside it. No pass is dropped to rescue it. The same ratio is printed for the variance of B minus A.
 
 ## The choice
+
+This is an engineering rule, separate from the tests. It has no p-value and is never called significant.
 
     score A = scatter of A
     score B = sqrt(scatter of B squared + leftover shift squared)
 
-The leftover shift is the band's mean B minus A after one constant has been removed. A constant can be calibrated out. The part that changes with the sea cannot, without a further correction. It is the cost of switching from A to B without refitting that correction. It is not B's error: A has a sea-state shift of its own. The score without this charge is reported beside it.
+Scatter and shift use the same echoes, those in the windows of a band. The leftover shift is the mean B minus A of a band after the **fixed offset** from the table above has been taken out. That offset was estimated once, on development passes, for each comparison: the mean over passes and primary bands.
 
-We choose B if the 95% interval of score B minus score A lies below zero, A if it lies above, otherwise "no clear choice". **Only 16 records decides.** The other lengths (1, 2, 4, 8, 32) are exploratory.
+We choose B if the 95% interval over passes of score B minus score A lies below zero, A if it lies above, otherwise "no clear choice". **Only 16 records decides.** The other lengths (1, 2, 4, 8, 32) are exploratory.
 
-**Correlation changes the choice** only if the prediction with unrelated neighbours says A and the prediction with measured correlation says B, or the other way round. If one is clear and the other is not, we call it undecided. We expect little from this test: the sea that A and B share cancels in the sign of the score, so correlation can shrink the margin but hardly turn it round.
+The score is the cost of switching from A to B with a known offset and the old sea-state correction. It is not B's error: A has a sea-state shift of its own.
 
-## How each outcome will be worded
+**Printed beside it, without deciding:**
 
-- **"Smoothing improves precision at 5 km":** the interval of number 1 lies above zero.
-- **"Without a shift that depends on sea state":** if the interval of number 3 excludes zero, the answer to this half of the question is no, even if B wins the choice. If it includes zero, we say that no growth was detected and give the interval. We never say that there is none.
-- **"No clear answer":** any other interval that includes zero (or 1 for the ratio). It is published as such.
+- the offset refitted on the held-out passes. This asks how good B could look with perfect calibration. It uses the scored passes twice and makes the squared leftover shift as small as one constant can;
+- the shift taken over single echoes in their own band;
+- no charge for the shift at all.
+
+If any of these gives another choice, the page says so next to the choice.
+
+**Correlation changes the choice** only if the prediction with unrelated neighbours says A and the prediction with measured correlation says B, or the other way round. If one is clear and the other is not, we call it undecided. We expect little from this: in one band, correlation can turn the choice only if the squared leftover shift lies between the variance removed with and without correlation.
 
 ## Also reported, without a test
 
@@ -64,14 +97,14 @@ We choose B if the 95% interval of score B minus score A lies below zero, A if i
 - The variance removed in cm squared, because the percentage depends on the window length.
 - Failures and lost echoes by band and configuration, the 95th percentile and median of the shift, and correlation along the track.
 - The largest relative gap between the covariance formula and directly averaged blocks.
+- How full the blocks are, and the share of averaged echoes that lie in the band of their window.
 - The shift that is left in averages of 64 aligned echoes, which separates echo shape from speckle, approximately.
 - Known delays of 0, a quarter, a half and one gate in both directions on 100 clean echoes per band and pass.
-- Simulated echoes and tracks. They use no mission data and are not held out.
-- The three supporting comparisons. No corrected p-values are claimed for them.
+- Simulated echoes, tracks and errors. They use no mission data and are not held out.
 
 ## What we expect, from development
 
-B lowers the scatter at 5 km, by less than for single echoes. The ratio is close to 1. B reads shorter than A, and more so in rough seas, so the second half of the question comes out as no. The choice in `main` is B with and without correlation. In `first_peak` it is A.
+B lowers the scatter at 5 km, by less than for single echoes. The scaling excess is not distinguishable from zero. B reads shorter than A, and more so in rough seas, so the second half of the question comes out as no. The choice in `main` is B with and without correlation. In `first_peak` it is A, and B if the shift costs nothing.
 
 If the held-out passes disagree, that is the result.
 
@@ -87,4 +120,5 @@ If the held-out passes disagree, that is the result.
 - A minus B shows how much the processing matters. It does not show which one is right.
 - Scatter contains real sea-level structure, the same in A and B. It is not instrument noise.
 - Wave height comes from the same echo as the range.
+- The interval of the choice describes new passes with this offset. It does not include that the offset itself was estimated from 8 passes.
 - Twelve passes from two years. No statement about the whole mission, and none about Sentinel-6 Next Generation.

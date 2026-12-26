@@ -53,4 +53,5 @@ max_move_gates = 10               # skip a group whose echoes lie further apart 
 
 [inference]
 level = 0.95
+confirmatory = false              # true only in main.toml: three tests, corrected together
 seed = 20261225

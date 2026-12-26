@@ -346,6 +346,44 @@ def student_t_interval(passes: PassLevel, level: float = 0.95) -> StudentInterva
     return StudentInterval(mean, mean - half, mean + half, p, sd, n)
 
 
+@dataclass(frozen=True)
+class RatioInterval:
+    """A ratio of two means over passes. NaN throughout if the data cannot bound it."""
+
+    value: float
+    low: float
+    high: float
+    defined: bool
+    n_passes: int
+
+
+def ratio_of_means(top: PassLevel, bottom: PassLevel, level: float = 0.95) -> RatioInterval:
+    """mean(top) / mean(bottom) over the same passes, with Fieller's interval.
+
+    Fieller's interval holds every r for which mean(top - r * bottom) is not clearly different
+    from zero. If the bottom itself is not clearly above zero, that set has no upper or lower
+    end. The ratio then has no meaning, and it is reported as undefined. No pass is ever left
+    out to rescue it.
+    """
+    if not (isinstance(top, PassLevel) and isinstance(bottom, PassLevel)):
+        raise TypeError("need two PassLevel objects with one number per pass")
+    if not np.array_equal(top.pass_ids, bottom.pass_ids):
+        raise ValueError("both must cover the same passes in the same order")
+    n = top.n_passes
+    if n < 2:
+        raise ValueError("need at least two passes")
+    x, y = top.values_cm, bottom.values_cm
+    (sxx, sxy), (_, syy) = (
+        np.cov(x, y, ddof=1) * float(stats.t.ppf((1 + level) / 2, n - 1)) ** 2 / n
+    )
+    a, b, c = y.mean() ** 2 - syy, x.mean() * y.mean() - sxy, x.mean() ** 2 - sxx
+    if y.mean() <= 0 or a <= 0:
+        return RatioInterval(np.nan, np.nan, np.nan, False, n)
+    root = np.sqrt(max(b**2 - a * c, 0.0))
+    value = float(x.mean() / y.mean())
+    return RatioInterval(value, float((b - root) / a), float((b + root) / a), True, n)
+
+
 def holm(p_values: Mapping[str, float]) -> dict[str, float]:
     """Holm's step-down adjustment: compare each adjusted p with the usual 0.05.
 

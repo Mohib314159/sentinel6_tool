@@ -90,3 +90,17 @@ A separate reviewer re-derived the averaging, reran 10 variants on the developme
 - **Simulated errors are split** into the part that exists without noise (half power is not the epoch) and the part caused by noise. Before, the first part made A look better for the wrong reason. A sharp-peaked echo was added.
 - **`main` is the only headline.** `first_peak` reverses the choice on development passes and must be shown beside it.
 
+## 2026-12-26: the author's review of the rules, still before any held-out echo
+
+The author reviewed the draft rules and the code and asked for eight points to be checked and challenged. The held-out echoes had not been downloaded. Numbers are from development passes (`scripts/check_method_review.py`), so they are tuning numbers, not results. Derivations are in `docs/METHOD_STATS.md`.
+
+- **The scaling ratio does not name a cause.** Our text said that a ratio below 1 shows correlated noise. That was wrong twice: coupling between the sea and B minus A moves it too, and correlated noise pushes it above 1. The number stays, with neutral wording, a simulated counterexample, and a second ratio for B minus A that hardly reacts to the sea.
+- **It is now tested as a difference in cm squared, not as a ratio.** Same null hypothesis, no denominator, no pass lost. The ratio is printed as ratio of the means with Fieller's interval, or as "not defined".
+- **Eligibility bug fixed.** `decide` took a pass if it had 3 windows in every primary band and never looked at the 300 echoes. Both are now required in one place and the reason is printed. It changed nothing on development passes, where the smallest primary band has 2,909 common echoes and 12 windows.
+- **The offset is fixed on development passes,** one per comparison, inside the settings and their fingerprint (`s6retrack calibrate`). The tool refuses an offset that belongs to other settings. The refitted offset is printed beside it and does not decide.
+- **Only Holm's test confirms.** The headline used plain 95% intervals. It now follows the corrected p-values, in `main` only. The choice is a separate rule and is never called significant.
+- **Missing values enter the predictions exactly.** With a fixed n the predicted scatter was 0.8% too low.
+- **The score uses the same echoes for scatter and shift.** This is slightly less kind to B (-0.0905 instead of -0.0931 cm in `main`). The growth of the shift keeps single echoes in their own band, because it is a statement about wave height.
+- **All four comparisons stay,** including the one that reverses the choice.
+- **The tool now refuses held-out passes if code, settings or pass list have uncommitted changes.**
+- None of this changed a choice on development passes: B in `main`, `five_gate` and `edge_fit`, A in `first_peak`.

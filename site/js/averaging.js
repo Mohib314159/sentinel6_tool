@@ -258,9 +258,9 @@ function observedSide() {
     row ? h("p", {}, `Choice without and with correlation: ${CORRELATION[row.correlation] ?? row.correlation}. `,
       row.decides ? "This length decides." : `Exploratory. Only ${count(decision.reference_records)} records (${num(decision.km_at_reference, 1)} km) decides.`) : null,
     h("p", { class: "note" },
-      `The gains with and without correlation differ mostly because of the sea that A and B share, not because of correlated noise. All gains depend on the window that a straight line is taken out of, here ${num(decision.window_km, 0)} km.`),
+      `The gains with and without correlation differ mostly because of what A and B share, above all the real sea. It says little about noise. All gains depend on the window that a straight line is taken out of, here ${num(decision.window_km, 0)} km.`),
     h("p", { class: "note" },
-      `Score of A: its scatter. Score of B: its scatter combined with the part of the shift that changes with the sea, after a constant ${num(decision.constant_shift_removed_cm, 2)} cm is taken out. That part is the cost of switching from A to B without refitting the sea-state correction. B is chosen when the whole interval is below zero, A when it is above.`),
+      `Score of A: its scatter. Score of B: its scatter combined with the shift that is left after a fixed offset of ${num(decision.offset.frozen_cm, 2)} cm, found on development passes, is taken out. That is the cost of switching from A to B with this offset and the old sea-state correction. B is chosen when the whole interval is below zero, A when it is above. This is a rule for picking, not a significance test.`),
   );
   return out.filter(Boolean);
 }
@@ -308,12 +308,12 @@ function numbersTable() {
           pair(gains.measured[i], 1)]), { caption: `Waves of ${name}` })
       : h("p", {}, `No data for waves of ${name}.`),
     table(["Records", "km", ...KINDS.flatMap(([q]) => [
-      `Gain ${SHORT[q]}, %`, `Score, B minus A ${SHORT[q]}, cm`, `Scatter only, B minus A ${SHORT[q]}, cm`, "Choice",
+      `Gain ${SHORT[q]}, %`, `Score, B minus A ${SHORT[q]}, cm`, "Choice",
     ]), "Variance removed by B, cm\u00b2", "Without and with correlation"],
     list.map((r) => [`${count(r.records)}${r.decides ? ", decides" : ", exploratory"}`, num(r.km, 2), ...KINDS.flatMap(([q]) => [
-      pair(r[q].gain_percent, 1), pair(r[q].score_b_minus_a_cm, 3), pair(r[q].scatter_b_minus_a_cm, 3), r[q].choice,
+      pair(r[q].gain_percent, 1), pair(r[q].score_b_minus_a_cm, 3), r[q].choice,
     ]), pair(r.variance_removed_cm2, 3), r.correlation]), {
-      caption: "All primary bands. The gains with and without correlation differ mostly because of the sea that A and B share.",
+      caption: "All primary bands. The gains with and without correlation differ mostly because of what A and B share.",
     }),
   ];
   return h("div", {}, ...parts);

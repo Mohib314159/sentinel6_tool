@@ -255,9 +255,15 @@ async function holes() {
   for (const row of bundle.observed.decision.by_length) {
     row.measured.gain_percent = nothing;
     row.measured.score_b_minus_a_cm = nothing;
-    row.measured.scatter_b_minus_a_cm = row.variance_removed_cm2 = nothing;
+    row.variance_removed_cm2 = nothing;
     row.measured.choice = row.correlation = "not enough passes";
   }
+  const { decision } = bundle.observed;
+  decision.passes_left_out = [{ pass: "000_001", why: ["12 common echoes at 1 to 2 m, 300 needed", "1 window at 1 to 2 m, 3 needed"] }];
+  Object.assign(decision.scaling.removed, { defined: false, ratio: null, low: null, high: null });
+  for (const row of decision.sensitivity) delete row.independent;
+  for (const t of Object.values(decision.primary)) Object.assign(t, nothing, { p_holm: null, p_sign_flip_holm: null, confirmed: 0 });
+  decision.offset.refitted_minus_frozen_cm = nothing;
   Object.assign(bundle.injected_delay[1], {
     n_passes: 0, n_failed: 800, median_error_cm: null, spread_cm: null, p95_abs_error_cm: null, share_jumped: null,
   });

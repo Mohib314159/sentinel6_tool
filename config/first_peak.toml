@@ -14,3 +14,7 @@ filter = "none"
 label = "B: smoothed [1,2,1]/4"
 estimator = "threshold"
 filter = "three_gate"
+
+[calibration]                     # written by `s6retrack calibrate`
+offset_cm = 1.2668              # mean of B minus A, development passes only
+settings_sha256 = "5cc6c21a8b6ee90b1f87f43dfd40c75f672ab40807cdcc2dfe9d6410cc65f177"

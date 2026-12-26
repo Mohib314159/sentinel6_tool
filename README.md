@@ -38,14 +38,19 @@ Two clean runs give the same `content_sha256` in `bundle.json`.
 
 ## Change something
 
-- **Compare other settings:** copy `config/main.toml` and edit it. Everything not mentioned comes from `config/base.toml`.
+- **Compare other settings:** copy `config/main.toml`, edit it and set `confirmatory = false`. Everything not mentioned comes from `config/base.toml`. Then fix the offset of B on the development passes, which the tool insists on after every change:
+
+  ```bash
+  uv run s6retrack calibrate config/yours.toml
+  ```
+
 - **Add an estimator:** write a function in `src/s6retrack/estimators.py`, put `@register("name")` above it, and use the name in a config file. `edge_fit` was added this way; nothing in the evaluation changed.
 
 ## Where things are
 
 | | |
 |---|---|
-| `docs/PREREGISTRATION.md` | Rules fixed before the held-out echoes were downloaded |
+| `docs/PREREGISTRATION.md` | Rules fixed before the held-out echoes were downloaded (still a draft: `PREREGISTRATION_DRAFT.md`) |
 | `docs/research/` | Product conventions with document and section |
 | `docs/METHOD_*.md` | Retracker, delay test, statistics |
 | `docs/SOURCES.md` | What we took from the ESA documents |

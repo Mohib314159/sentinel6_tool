@@ -26,6 +26,7 @@ from .averaging import (
     ar1_covariance,
     averaging_curve,
     expected_after_line,
+    expected_shrink,
     remove_line,
 )
 from .contracts import FloatArray
@@ -141,4 +142,79 @@ def track_test(n_values: list[int], window: int, seed: int, n_windows: int = 400
         exact = [expected_after_line(covariance, n) for n in n_values]
         error = np.abs(np.array(curve["measured"]) / exact - 1)
         out[name] = track | curve | {"exact": exact, "largest_relative_error": float(error.max())}
+    return out
+
+
+SCALING = {
+    "unrelated": {
+        "label": "Unrelated noise, sea independent of B minus A",
+        "noise_phi": 0.0,
+        "coupling": 0.0,
+    },
+    "related_noise": {
+        "label": "Related noise, sea independent of B minus A",
+        "noise_phi": 0.3,
+        "coupling": 0.0,
+    },
+    "coupled": {
+        "label": "Unrelated noise, but B follows the sea slightly more than A",
+        "noise_phi": 0.0,
+        "coupling": 0.02,
+    },
+    "hidden": {
+        "label": "Related noise and coupling that cancel",
+        "noise_phi": 0.3,
+        "coupling": None,  # solved so that the ratio is 1
+    },
+}
+"""Made-up errors for which the reason behind the scaling ratio is known.
+
+    A = sea + removed + noise        B = (1 + coupling) * sea + noise
+
+`removed` is what B takes away. Its neighbours correlate with `noise_phi`. A coupling of 0.02 means
+that B shows 2% more of every sea-level change than A. The two are different causes.
+"""
+
+SEA = {"phi": 0.98, "sigma_cm": 2.0}
+REMOVED_CM, NOISE_CM = 2.0, 5.0
+
+
+def scaling_test(n: int, window: int, seed: int, n_windows: int = 8000) -> dict:
+    """The ratio of removed variance to its unrelated-noise value does not reveal the cause.
+
+    `exact` comes from covariance matrices, `measured` from random tracks and the same functions
+    as the real passes. The last column is the same ratio for B minus A alone, where the sea
+    cancels unless B follows it differently.
+    """
+    sea = ar1_covariance(SEA["phi"], SEA["sigma_cm"], window)
+    rng_step = 100
+    out = {"n": n, "window": window, "cases": {}}
+    for i, (name, case) in enumerate(SCALING.items()):
+        removed = ar1_covariance(case["noise_phi"], REMOVED_CM, window)
+        c = case["coupling"]
+        if c is None:  # excess(removed) - x * excess(sea) = 0, with x = (1 + c)^2 - 1
+            top_r, base_r = expected_shrink(removed, n)
+            top_s, base_s = expected_shrink(sea, n)
+            c = float(np.sqrt(1 + (top_r - base_r) / (top_s - base_s)) - 1)
+        x = (1 + c) ** 2 - 1
+        top, base = expected_shrink(removed - x * sea, n)
+        top_d, base_d = expected_shrink(removed + c**2 * sea, n)
+
+        at = seed + 1000 + rng_step * i
+        s = ar1(n_windows, window, SEA["phi"], SEA["sigma_cm"], at)
+        r = ar1(n_windows, window, case["noise_phi"], REMOVED_CM, at + 1)
+        e = ar1(n_windows, window, 0.0, NOISE_CM, at + 2)
+        a, b = remove_line(s + r + e), remove_line((1 + c) * s + e)
+        curve = {k: averaging_curve(v, [1, n]) for k, v in (("a", a), ("b", b), ("d", b - a))}
+        v = {k: np.square(q["measured"]) for k, q in curve.items()}
+        shrink = curve["a"]["shrink"][1]
+        out["cases"][name] = {
+            "label": case["label"],
+            "noise_phi": case["noise_phi"],
+            "coupling": c,
+            "exact": top / base,
+            "measured": float((v["a"][1] - v["b"][1]) / ((v["a"][0] - v["b"][0]) * shrink)),
+            "difference_exact": top_d / base_d,
+            "difference_measured": float(v["d"][1] / (v["d"][0] * shrink)),
+        }
     return out

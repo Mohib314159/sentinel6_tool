@@ -3,7 +3,14 @@ from pathlib import Path
 
 import pytest
 
-from s6retrack.config import difference, fingerprint, load_config
+from s6retrack.config import (
+    NotCalibrated,
+    difference,
+    fingerprint,
+    load_config,
+    require_calibrated,
+    store_calibration,
+)
 from s6retrack.estimators import build
 
 CONFIG = Path(__file__).parents[1] / "config"
@@ -70,3 +77,30 @@ def test_every_comparison_file_builds(name):
     assert config["name"] == name
     for side in "ab":
         assert build(config[side], config["retracker"]).label == config[side]["label"]
+
+
+def test_calibration_belongs_to_exactly_these_settings(fixture_pair):
+    with pytest.raises(NotCalibrated, match="no "):
+        require_calibrated(load_config(fixture_pair))
+    store_calibration(fixture_pair, -1.23456)
+    config = load_config(fixture_pair)
+    require_calibrated(config)
+    assert config["calibration"]["offset_cm"] == -1.2346
+    before = fingerprint(config)
+
+    store_calibration(fixture_pair, -2.0)  # replaces, never adds a second one
+    again = load_config(fixture_pair)
+    require_calibrated(again)
+    assert fixture_pair.read_text().count("[calibration]") == 1
+    assert fingerprint(again) != before  # the registered fingerprint covers the offset
+
+    fixture_pair.write_text(fixture_pair.read_text().replace("changed = 20", "changed = 21"))
+    with pytest.raises(NotCalibrated, match="settings changed"):
+        require_calibrated(load_config(fixture_pair))
+
+
+@pytest.mark.parametrize("name", ["main", "first_peak", "five_gate", "edge_fit"])
+def test_every_registered_comparison_is_calibrated(name):
+    config = load_config(CONFIG / f"{name}.toml")
+    require_calibrated(config)
+    assert config["inference"]["confirmatory"] == (name == "main")

@@ -213,7 +213,7 @@ thead th { color: var(--soft); vertical-align: bottom; border-color: var(--rule)
 .slider p { margin: 2px 0 0 -54px; }
 .remarks { margin: 8px 0 6px; max-width: 760px; }
 .remarks p + p { margin-top: 5px; }
-.foot tbody tr:nth-last-child(5) > * { border-top: 1px solid var(--soft); }
+.foot:not(.untested) tbody tr:nth-last-child(5) > *, .untested tbody tr:nth-last-child(2) > * { border-top: 1px solid var(--soft); }
 #left { margin: 14px 0 6px; }
 #left .note { max-width: 760px; margin: 2px 0 8px; }
 
@@ -223,6 +223,8 @@ thead th { color: var(--soft); vertical-align: bottom; border-color: var(--rule)
 #details details { border-top: 1px solid var(--grid); padding: 8px 0; }
 .block { padding: 8px 0 12px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .block .note { max-width: 1000px; }
+.block .tag { display: inline-block; margin-bottom: 4px; }
+.block .foot tbody th, .block .wordy tbody th { min-width: 150px; }
 .files code { overflow-wrap: anywhere; }
 .files td:nth-child(3), .files td:nth-child(4) { min-width: 260px; }
 .wordy td:nth-last-child(-n + 2) { min-width: 240px; }

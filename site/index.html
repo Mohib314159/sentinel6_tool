@@ -144,15 +144,24 @@
 <h3>Averaging</h3>
 <p>Sea level is altitude minus range minus mean sea surface, in windows of 256 records (about 78 km) with a straight line taken out. For averages of n neighbours we show three versions of one number, the standard deviation of the average:</p>
 <ul>
-<li>Unrelated neighbours: the single-echo variance divided by n, with a small correction because a line was taken out.</li>
+<li>Unrelated neighbours: the single-echo variance divided by the number of values, corrected exactly for the line that was taken out.</li>
 <li>With correlation: [n·γ(0) + 2·Σ (n − k)·γ(k)] / n², where γ(k) is the measured covariance of echoes k apart.</li>
 <li>Measured: the blocks actually averaged.</li>
 </ul>
-<p>The scatter contains real sea level as well as noise. The sea is the same in A and B, it is smooth over kilometres, and smoothing an echo cannot remove it. That is why the benefit in percent shrinks with distance, and why it depends on the window length. It does not mean that the noise of neighbouring echoes is correlated. We test that separately: the variance B removes, where the shared sea cancels, against what unrelated noise would give.</p>
+<p>A block of 16 counts if at least 12 of its values are there. Both predictions use the values that are really present, not a fixed n.</p>
+<p>The scatter contains real sea level as well as noise. The sea is the same in A and B, it is smooth over kilometres, and smoothing an echo cannot remove it. That is why the benefit in percent shrinks with distance, and why it depends on the window length. It does not show that the noise of neighbouring echoes is correlated.</p>
+
+<h3>Does the removed noise average down?</h3>
+<p>Write A = sea + a and B = sea + b, with errors a and b. Then var(A) − var(B) = var(a) − var(b) − 2·cov(sea, b − a). The variance of the sea cancels. Its covariance with b − a does not have to. We compare this difference for averages with what it would be if neighbours were unrelated. If the two differ, related noise is one possible reason and a B that follows the sea differently from A is another. The numbers cannot tell which. If they agree, that is not proof of unrelated noise, because the two effects can cancel. The details section shows made-up cases of each.</p>
+
+<h3>What counts as confirmed</h3>
+<p>Each pass gives one number, so intervals describe the spread between passes, never between echoes. Three numbers are tested, in the main comparison only: the gain at 16 records, the scaling just described, and how much the shift changes from calm to rough seas. An effect is called confirmed only if its p-value (Student's t over passes) stays below 0.05 after Holm's correction for three tests. The 95% intervals are printed one by one and are not corrected. The other comparisons are described and not tested.</p>
+<p>A pass counts only if every band from 1 to 6 m has at least 300 echoes kept by both and at least 3 complete windows. A pass that is left out is named with the reason.</p>
 
 <h3>The choice</h3>
-<p>A constant offset between A and B can be calibrated out. The part that changes with sea state cannot, without a further correction. So switching to B is charged for it: score of B = √(scatter² + leftover shift²), score of A = its scatter. This is a cost of switching, not an error of B, because A has a sea-state shift of its own. We pick the lower score when the 95% interval over passes excludes zero, and otherwise say there is no clear choice.</p>
-<p>Each pass gives one number. Intervals describe the spread between passes, never between echoes.</p>
+<p>The choice is a separate rule for picking one option. It is not a fourth test. A constant offset between A and B can be calibrated out, so one offset per comparison was fixed on the development passes. What is left of the shift on new passes is charged to B: score of B = √(scatter² + leftover shift²), score of A = its scatter. This is a cost of switching, not an error of B, because A has a sea-state shift of its own. We pick the lower score when the 95% interval over passes excludes zero, and otherwise say there is no clear choice.</p>
+<p>Refitting the offset on the scored passes answers another question: how good B could look with perfect calibration. It makes the squared leftover shift as small as one constant can, using the very passes that are scored. So it is shown beside the choice and does not decide.</p>
+<p>A window belongs to the band of its median wave height, and some of its echoes lie outside that band. The choice therefore takes scatter and shift from the same echoes. The change of the shift from calm to rough seas uses single echoes, each in its own band.</p>
 
 <h3>Why smoothing moves the answer</h3>
 <p>Smoothing lowers the peak, so the half-power point comes earlier and the range reads shorter. We separate two causes by averaging 64 aligned neighbouring echoes, which removes most of the speckle. What is left of the shift comes from the shape of the echo. The rest came from speckle, which makes the highest sample read too high. The split is approximate, because the echoes are aligned with the published range, which has noise of its own.</p>

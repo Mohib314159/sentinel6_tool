@@ -2,6 +2,9 @@ extends = "base.toml"
 name = "main"
 title = "Original echo against [1,2,1]/4 smoothing"
 
+[inference]
+confirmatory = true
+
 [a]
 label = "A: original"
 estimator = "threshold"
@@ -11,3 +14,7 @@ filter = "none"
 label = "B: smoothed [1,2,1]/4"
 estimator = "threshold"
 filter = "three_gate"
+
+[calibration]                     # written by `s6retrack calibrate`
+offset_cm = -2.6047              # mean of B minus A, development passes only
+settings_sha256 = "cb3bbee7de13b39da5852776ddb2cd4af9b1ec28a839a88423ab3cea5f149607"

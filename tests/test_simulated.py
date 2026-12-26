@@ -4,7 +4,7 @@ import pytest
 from s6retrack.config import load_config
 from s6retrack.estimators import build
 from s6retrack.passes import CM_PER_GATE
-from s6retrack.simulated import echo_test, mean_echo, timing_errors, track_test
+from s6retrack.simulated import echo_test, mean_echo, scaling_test, timing_errors, track_test
 
 CFG = load_config("config/main.toml")
 SMALL = CFG["simulated"] | {"echoes": 400, "looks": [50], "snr": [30], "edge_gates": [2.5, 9.0]}
@@ -72,3 +72,36 @@ def test_known_errors_along_a_track():
     white, red = out["independent"], out["correlated"]
     np.testing.assert_allclose(white["independent"], white["exact"], rtol=0.02)
     assert red["exact"][2] > 1.8 * red["independent"][2]
+
+
+@pytest.fixture(scope="module")
+def cases():
+    return scaling_test(16, 256, 1)["cases"]
+
+
+def test_a_ratio_below_one_does_not_mean_related_noise(cases):
+    """The counterexample: every error is unrelated noise, yet the ratio is far below 1."""
+    c = cases["coupled"]
+    assert c["noise_phi"] == 0 and c["exact"] < 0.75
+
+
+def test_related_noise_pushes_the_ratio_up_not_down(cases):
+    assert cases["related_noise"]["exact"] > 1.7
+
+
+def test_a_ratio_of_one_does_not_mean_unrelated_noise(cases):
+    c = cases["hidden"]
+    assert c["noise_phi"] > 0 and c["exact"] == pytest.approx(1)
+
+
+def test_b_minus_a_is_nearly_blind_to_the_sea(cases):
+    """Coupling enters it only squared, so it tells the two causes apart in these cases."""
+    assert cases["coupled"]["difference_exact"] == pytest.approx(1, abs=0.01)
+    assert cases["related_noise"]["difference_exact"] > 1.7
+    assert cases["hidden"]["difference_exact"] > 1.7
+
+
+def test_random_tracks_agree_with_the_exact_ratios(cases):
+    for c in cases.values():
+        assert c["measured"] == pytest.approx(c["exact"], abs=0.12)
+        assert c["difference_measured"] == pytest.approx(c["difference_exact"], rel=0.03)

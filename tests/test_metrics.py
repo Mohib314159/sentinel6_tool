@@ -233,10 +233,15 @@ def test_no_interval_or_p_value_can_be_built_from_echoes():
     guarded = set()
     for name, f in inspect.getmembers(metrics, inspect.isfunction):
         returned = {str(inspect.signature(f).return_annotation).split(".")[-1]}
-        if returned & {"BootstrapInterval", "SignFlipTest", "StudentInterval"}:
+        if returned & {"BootstrapInterval", "SignFlipTest", "StudentInterval", "RatioInterval"}:
             guarded.add(name)
             assert next(iter(inspect.signature(f).parameters.values())).annotation == "PassLevel"
-    assert guarded == {"cluster_bootstrap_interval", "sign_flip_test", "student_t_interval"}
+    assert guarded == {
+        "cluster_bootstrap_interval",
+        "ratio_of_means",
+        "sign_flip_test",
+        "student_t_interval",
+    }
     for name, c in inspect.getmembers(metrics, inspect.isclass):
         names = {f.name for f in fields(c)} if hasattr(c, "__dataclass_fields__") else set()
         if names & {"p_value", "low_cm", "high_cm"}:
@@ -432,3 +437,21 @@ def test_holm_hand_case():
     # sorted 0.01, 0.02, 0.03, 0.04 times 4, 3, 2, 1 -> 0.04, 0.06, 0.06, 0.04, then never down
     p = metrics.holm({"d": 0.04, "a": 0.01, "c": 0.03, "b": 0.02})
     assert p == pytest.approx({"a": 0.04, "b": 0.06, "c": 0.06, "d": 0.06})
+
+
+def test_ratio_interval_holds_exactly_the_ratios_that_a_t_test_accepts():
+    rng = np.random.default_rng(3)
+    bottom = rng.normal(2.0, 0.3, 9)
+    top = 0.9 * bottom + rng.normal(0, 0.2, 9)
+    r = metrics.ratio_of_means(passes(top), passes(bottom))
+    assert r.defined and r.low < r.value < r.high
+    for x, inside in ((r.low - 1e-3, False), (r.low + 1e-3, True), (r.high + 1e-3, False)):
+        p = metrics.student_t_interval(passes(top - x * bottom)).p_value
+        assert (p > 0.05) == inside
+
+
+@pytest.mark.parametrize("bottom", [[-1.0, 1.0, -0.5, 0.6, 0.1], [-2.0, -2.1, -1.9, -2.0, -2.2]])
+def test_ratio_without_a_clearly_positive_bottom_is_undefined(bottom):
+    r = metrics.ratio_of_means(passes([1.0, 1.1, 0.9, 1.0, 1.2]), passes(bottom))
+    assert not r.defined and np.isnan([r.value, r.low, r.high]).all()
+    assert r.n_passes == 5  # nobody was left out to rescue it

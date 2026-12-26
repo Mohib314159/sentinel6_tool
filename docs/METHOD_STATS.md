@@ -172,36 +172,146 @@ choose it on development passes. The score must not use the difference it is jud
 
 ## Averaging along the track
 
-Code: `src/s6retrack/averaging.py`, `experiment.py`, `bundle.py`.
+Code: `src/s6retrack/averaging.py`, `experiment.py`, `bundle.py`. Development numbers below come from
+`python scripts/check_method_review.py config/main.toml`. They were used for tuning and are not results.
 
 Sea level is altitude minus range minus mean sea surface. Inside each window of W = 256 records
 (about 78 km) a straight line is removed. The scatter for averages of n neighbours is the root mean
 square of the block means that remain. It is given three ways, for the same quantity:
 
-    unrelated neighbours   s^2 = g0 * (1/n - 2/W) / (1 - 2/W)
-    with correlation       s^2 = [n g0 + 2 * sum_{k=1}^{n-1} (n - k) g_k] / n^2
+    unrelated neighbours   s^2 = g0 * K
+    with correlation       s^2 = sum over k < n of w_k g_k
     measured               s^2 = mean of (block mean)^2
 
-g_k is the measured covariance of records k apart. The first line has 2/W in it because removing a
-line also removes two degrees of freedom from the block means.
+g_k is the measured covariance of records k apart. For complete blocks, K is close to
+(1/n - 2/W) / (1 - 2/W) and the second line is the usual [n g0 + 2 sum (n - k) g_k] / n^2.
 
-**What the correlation is.** Mostly the real sea, which is smooth over kilometres and the same in A
-and B. It is not evidence that the noise of neighbouring echoes is correlated. That is tested
-separately:
+### Blocks with missing values
 
-    ratio = (sA_n^2 - sB_n^2) / [(sA_1^2 - sB_1^2) * (1/n - 2/W) / (1 - 2/W)]
+A block of 16 counts with 12 or more values, so a fixed n is not quite right. With N values in the
+window at centred positions t, S = sum of t^2, and a block of c values with mean position b, a
+fitted line leaves
 
-The shared sea cancels in the differences. A ratio of 1 means that the noise B removes averages down
-like unrelated noise.
+    variance of the block mean = g0' * (1/c - 1/N - b^2/S)
+    mean variance of one value = g0' * (N - 2) / N
 
-**Limits.**
+K is the ratio of the two, averaged over the blocks really used. The weights w_k count the pairs that
+are really there: w_0 = mean of 1/c, w_k = mean of 2 p_k / c^2 with p_k pairs at lag k. Both are
+checked against covariance matrices written out for windows with gaps.
+
+On development passes blocks are 98.6% full and the variance for unrelated neighbours is 1.6% higher
+than with a fixed n, which is 0.8% in scatter. In the gain predicted for unrelated neighbours, K
+cancels exactly, because A and B use the same echoes. It does not cancel in the scores and in the
+scaling below.
+
+### What the correlation is
+
+Mostly what A and B share, above all the real sea, which is smooth over kilometres. It is not
+evidence that the noise of neighbouring echoes is correlated.
+
+### Does the removed variance average down like unrelated noise?
+
+Let A = S + a and B = S + b, with S the sea and a, b the errors. A bar is a block mean, D = B - A =
+b - a. Then
+
+    var(A) - var(B)             = var(a) - var(b) - 2 cov(S, D)
+    var(A bar) - var(B bar)     = var(a bar) - var(b bar) - 2 cov(S bar, D bar)
+
+The variance of S cancels. The covariance of S with D does not, unless it is zero. Let h_k be the
+autocovariance of A minus that of B at lag k:
+
+    h_k = [c_a(k) - c_b(k)] - [cov(S_i, D_i+k) + cov(D_i, S_i+k)]
+
+    excess = [var(A bar) - var(B bar)] - K * [var(A) - var(B)]
+           = sum over k >= 1 of w_k h_k        (up to the removed line)
+    ratio  = 1 + excess / (K * [var(A) - var(B)])
+
+So the test of excess = 0 asks one thing: does this weighted sum over lags vanish? To read more into
+it one needs assumptions:
+
+1. S and D are uncorrelated at every lag. Then only c_a - c_b is left.
+2. What B removes, r = a - b, is a separate piece of noise, uncorrelated with b. Then c_a - c_b = c_r.
+
+Only with both does the ratio speak about the removed noise. Even then **positive correlation puts it
+above 1**. An earlier version of these notes said that a ratio below 1 shows correlated noise. That
+was wrong in the cause and in the direction.
+
+Neither assumption can be taken for granted here:
+
+- Assumption 2 fails on development passes. It implies var(A bar) - var(B bar) = var(D bar). We
+  measure 0.73 cm^2 against 0.23 cm^2.
+- Assumption 1 is doubtful. The shift D changes with wave height, and wave height and sea level can
+  both change inside a window. The part of the removed variance that follows the published wave
+  height is -0.025 cm^2 (-0.045 to -0.005) in `main` and +0.76 cm^2 (+0.35 to +1.18) in `first_peak`.
+  With wave height from the wave model it is 0.000 and +0.12 cm^2. The published height shares its
+  echo with the range, so it is no clean witness either.
+
+**Counterexample** (`simulated.scaling_test`, exact covariances, n = 16, W = 256). All errors are
+unrelated from echo to echo, and B shows 2% more of every sea-level change than A. The ratio is 0.72.
+With related noise (0.3 between neighbours) and no coupling it is 1.78. With both, and a coupling of
+5.6%, it is exactly 1.
+
+**A second look that hardly reacts to the sea.** var(D bar) against K var(D). S drops out of D
+exactly. If B follows the sea with a factor 1 + d, only d^2 var(S) is left. In the counterexample
+this ratio is 1.00, and 1.80 in the case that cancels. It describes B minus A, not the noise of A or
+of B.
+
+**Wording.** Excess different from zero: the removed variance does not average down like unrelated
+noise, cause not identified. Not different: no departure found. On development passes the interval is
+-0.095 to +0.030 cm^2 around a removed variance of 0.73 cm^2, so departures under roughly a tenth
+could not have been seen.
+
+### Why a difference is tested and not the ratio
+
+The ratio has no meaning when the variance removed from single echoes is near zero or negative, which
+happens if B does not help. The mean of ratios can then be anything, and leaving such passes out would
+choose the answer. The excess has the same null hypothesis, no denominator, and exists for every pass.
+
+The ratio is still printed: ratio of the means over passes, with Fieller's interval, the set of all r
+for which mean(top - r * bottom) is not clearly different from zero. If the bottom is not clearly
+above zero that set is not a finite interval, and the ratio is printed as not defined, next to both
+variances.
+
+### Two offsets, two questions
+
+The leftover shift is x - c, with x the mean shift in one band of one pass and c the offset.
+
+- **Fixed c, from development passes.** The score estimates the cost of switching on a new pass with
+  the offset one would really have. Passes stay independent, because nothing is fitted to them. The
+  interval holds for this c. It does not include that c was estimated.
+- **c refitted on the scored passes.** The mean of (x - c)^2 is var(x) + (mean(x) - c)^2, and
+  refitting sets the second part to zero. It answers how good B could look with perfect calibration.
+  It uses the scores twice and ties the passes together through one shared estimate.
+
+On development passes both are equal by construction. Leaving each pass out of its own offset changes
+the score in `main` from -0.0905 to -0.0904 cm, so eight passes pin the offset well enough here.
+
+### Which echoes stand for a band
+
+Averages need 256 records in a row, so a window goes to the band of its median wave height. On
+development passes 89% of its echoes lie in that band. The score adds scatter and shift as if they
+belonged to the same averages, so both must come from the same echoes, those of the windows. With the
+shift taken from single echoes of the band instead, the score in `main` is -0.0931 instead of -0.0905
+cm. No choice changes in any comparison.
+
+The growth of the shift from calm to rough seas is a statement about wave height, so it uses single
+echoes, each in its own band. That also keeps the echoes outside complete windows.
+
+One consequence for eligibility: a window can sit in a band that holds few of its echoes, so 3 windows
+do not guarantee 300 echoes. Both are required.
+
+### When can correlation change the choice?
+
+In one band, B wins if (leftover shift)^2 < var(A bar) - var(B bar). For unrelated neighbours the right
+side is K [var(A) - var(B)], with correlation it is that plus the excess. So the choice can turn only if
+the squared leftover shift lies between the two. The variance of the shared sea is in neither. It can
+shrink the margin and widen the interval, but not turn the sign.
+
+### Limits
 
 - The gain in percent depends on W. A longer window lets in more real sea, which both share, and the
   percentage falls. The variance removed, in cm^2, does not have this problem and is reported too.
-- Near n = W/4 the first two lines differ from the measured value by a few percent, and the
-  comparison is meaningless near W/2. We stop at 32 records.
-- For a fixed band, the shared sea cancels in the sign of (score B - score A). So correlation can
-  shrink the margin and widen the interval, but it can hardly turn B into A. We say so instead of
-  presenting it as a discovery.
-- Different window lengths, tried on development passes, give different percentages. The rule in
-  `PREREGISTRATION.md` fixes one before the held-out passes.
+- g_k is measured after the line was removed, so the second line is slightly low for long blocks. We
+  stop at 32 records. The comparison is meaningless near W/2.
+- Different window lengths, tried on development passes, give different percentages. The rules fix one
+  before the held-out passes.

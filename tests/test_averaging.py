@@ -9,7 +9,10 @@ from s6retrack.averaging import (
     averaging_curve,
     block_means,
     expected_after_line,
+    expected_shrink,
+    pair_weights,
     remove_line,
+    unrelated_shrink,
     variance_of_mean,
     window_rows,
 )
@@ -82,3 +85,54 @@ def test_missing_values():
     assert means[0, 0] == 3.0  # three of four present
     assert np.isnan(means[0, 1])  # one of four is not enough
     assert autocovariance(v, 1)[1] == 15.0  # the only complete neighbouring pair is 3 * 5
+
+
+def gappy(windows: int, length: int, seed: int) -> np.ndarray:
+    """Which values are there: about 5% missing, singly and in runs."""
+    rng = np.random.default_rng(seed)
+    ok = rng.random((windows, length)) > 0.03
+    for w, start in enumerate(rng.integers(0, length - 5, windows)):
+        ok[w, start : start + 5] = False
+    return ok
+
+
+def test_complete_windows_give_the_textbook_factors():
+    ok = np.ones((2, 256), dtype=bool)
+    np.testing.assert_allclose(pair_weights(ok, 4), [1 / 4, 6 / 16, 4 / 16, 2 / 16])
+    for n in (1, 4, 16, 32):
+        remainder = (n**2 - 1) / (256 * (256**2 - 1))
+        by_hand = (1 / n - 2 / 256 + remainder) / (1 - 2 / 256)
+        assert unrelated_shrink(ok, n) == pytest.approx(by_hand, rel=1e-12)
+        top, base = expected_shrink(np.eye(256), n)
+        assert top == pytest.approx(base, rel=1e-12)  # exact, not only close
+
+
+def test_missing_values_enter_both_predictions_exactly():
+    """Against the covariance matrices written out for each window, with its own gaps."""
+    ok, n = gappy(6, 64, 5), 16
+    g = 0.7 ** np.arange(n)
+    white, single, related = [], [], []
+    for mask in ok:
+        t = np.flatnonzero(mask).astype(float)
+        line = np.column_stack([np.ones(t.size), t])
+        residual = np.eye(t.size) - line @ np.linalg.solve(line.T @ line, line.T)
+        single.extend(np.diag(residual))
+        for start in range(0, 64, n):
+            block = (t >= start) & (t < start + n)
+            if block.sum() < 12:
+                continue
+            white.append(residual[np.ix_(block, block)].mean())
+            lag = np.abs(t[block][:, None] - t[block]).astype(int)
+            related.append(g[lag].mean())
+    assert unrelated_shrink(ok, n) == pytest.approx(np.mean(white) / np.mean(single), rel=1e-12)
+    assert pair_weights(ok, n) @ g == pytest.approx(np.mean(related), rel=1e-12)
+
+
+def test_blocks_with_gaps_scatter_more_than_the_fixed_n_formula_says():
+    x = np.random.default_rng(6).normal(0, 5, (6000, 256))
+    ok, n = gappy(6000, 256, 7), 16
+    c = averaging_curve(remove_line(np.where(ok, x, np.nan)), [1, n])
+    fixed_n = c["independent"][0] * np.sqrt((1 / n - 2 / 256) / (1 - 2 / 256))
+    assert c["independent"][1] == pytest.approx(c["measured"][1], rel=0.01)
+    assert fixed_n < 0.99 * c["measured"][1]
+    assert 0.93 < c["filled"][1] < 0.97
