@@ -1,0 +1,208 @@
+{
+ "name": "first_peak",
+ "variants": [
+  {
+   "key": "as_read",
+   "label": "The rules as the independent author read them",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.014534,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0441,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "windows_restart",
+   "label": "Windows start again after every gap in the file",
+   "gain": 17.036948,
+   "excess": 0.382518,
+   "growth": 10.014534,
+   "score": 1.101395,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 0.905,
+    "excess": 0.175,
+    "growth": 0.0441,
+    "score": 0.0135
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "stop_at_gaps",
+   "label": "Neighbours are never taken from the other side of a gap",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.014534,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0441,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "own_medians",
+   "label": "Local spread: distance of each neighbour from its own local median",
+   "gain": 17.024802,
+   "excess": 0.370828,
+   "growth": 10.010562,
+   "score": 1.100793,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.37,
+    "excess": 0.592,
+    "growth": 0.0219,
+    "score": 0.0332
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "unsteady_neighbours",
+   "label": "Neighbours of A and B may be echoes that are not steady",
+   "gain": 17.059769,
+   "excess": 0.368476,
+   "growth": 10.014234,
+   "score": 1.099721,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.638,
+    "growth": 0.0443,
+    "score": 0.0372
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "outside_neighbours",
+   "label": "Neighbours of the published range may lie outside the study area",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.012824,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0439,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "min_neighbours",
+   "label": "At least 32 of the 129 neighbours must be there",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.013449,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0441,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "window_wave_height",
+   "label": "Median wave height of a window over attempted, not common, echoes",
+   "gain": 17.076902,
+   "excess": 0.383238,
+   "growth": 10.014534,
+   "score": 1.099098,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 0.855,
+    "excess": 0.558,
+    "growth": 0.0441,
+    "score": 0.0364
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "ice_guard",
+   "label": "Sea ice from the AMR flag only, and one 1 Hz point further on each side",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.014418,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0438,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "wave_height_quality",
+   "label": "Wave height only from values marked usable, at least 11 of 21",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.015356,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0441,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "waveform_flag",
+   "label": "Published range is usable only if the echo has no waveform warning",
+   "gain": 17.033627,
+   "excess": 0.376432,
+   "growth": 10.014534,
+   "score": 1.100729,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 1.41,
+    "excess": 0.653,
+    "growth": 0.0441,
+    "score": 0.0397
+   },
+   "passes_used": 11
+  },
+  {
+   "key": "no_editing",
+   "label": "No steady or outlier rule at all. Not registered, added afterwards",
+   "gain": 17.684004,
+   "excess": 15.029805,
+   "growth": 9.896859,
+   "score": 0.42375,
+   "choice": "no clear choice",
+   "largest_gap": null,
+   "passes_used": 11
+  },
+  {
+   "key": "all",
+   "label": "All of the tool's unwritten choices together",
+   "gain": 17.090069,
+   "excess": 0.376486,
+   "growth": 10.00877,
+   "score": 1.100333,
+   "choice": "A",
+   "largest_gap": {
+    "gain": 4.76e-06,
+    "excess": 7.61e-06,
+    "growth": 3.61e-06,
+    "score": 4.63e-07
+   },
+   "passes_used": 11
+  }
+ ]
+}

@@ -5,6 +5,7 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 ## Author's own work
 
 - The brief: study question, methods required, what must not be claimed (2026-12-25).
+- The eight-point review of the rules, the correction that scatter and shift do not use identical echoes, and the approval to open the held-out passes (2026-12-26).
 
 ## Assisted (written by Claude, to be read and defended by the author)
 
@@ -22,6 +23,7 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | 2026-12-25 | `averaging.py`, `estimators.py`, `experiment.py`, `recovery.py`, `simulated.py`, `stacking.py`, `bundle.py`, `config/`, `bench.py` | no |
 | 2026-12-25 | `docs/PREREGISTRATION.md`, `docs/SOURCES.md`, `docs/FAILURE.md` | no |
 | 2026-12-26 | Changes after the author's review: `averaging.py`, `metrics.ratio_of_means`, `simulated.scaling_test`, `bundle.decide`, `config.py`, `check_method_review.py`, `docs/PREREGISTRATION.md`. The author raised the eight points; the changes themselves are not yet checked | no |
+| 2026-12-26 | Held-out run, `docs/RESULTS.md`, `docs/WALKTHROUGH.md`, `write_results.py`, `recompute_from_rules.py`, `explain_independent_check.py` | no |
 
 ## Checked, and how
 
@@ -41,7 +43,12 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | Ratio interval | Holds exactly the ratios that a t test accepts (`tests/test_metrics.py`) |
 | 300 echoes and 3 windows are both enforced | Tests in which only one of the two fails (`tests/test_bundle.py`) |
 | The fixed offset never sees a held-out pass | `calibrate` asks for development passes only (`tests/test_bundle.py`) |
-| Two clean runs agree | `content_sha256` identical on development passes |
+| Two clean runs agree | `content_sha256` identical on development passes, and on the held-out passes between the working copy and a fresh clone with its own installation |
+| The rules came first | Push of `72a8392` at 01:15:50 UTC, first held-out file written after it (file times, commit time on GitHub) |
+| The held-out numbers of `main` and `first_peak` | Recalculated from the raw files by a program written from the rules alone (`recompute_from_rules.py`). Same passes left out, same verdicts, same choices. The remaining differences are explained by details the rules do not state (`explain_independent_check.py`, table in `docs/RESULTS.md`) |
+| The fixed offsets | The same separate program gets -2.6051 for `main` and 1.2678 for `first_peak` from the development passes. The tool has -2.6047 and 1.2668 |
+| The documents match the results | `tests/test_documents.py` |
+| The clicks in the screen-recording plan | Played in a browser in that order, with no error |
 | The fast retracker equals the plain one | 1000 real echoes, identical flags and gates (`docs/BENCHMARK.json`) |
 
 ## Unchecked assumptions

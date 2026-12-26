@@ -1,1 +1,42 @@
-[]
+[
+ {
+  "name": "main",
+  "title": "Original echo against [1,2,1]/4 smoothing",
+  "role": "test",
+  "finding": "On 11 held-out passes, B lowers the scatter of 5 km averages by 5.6% (95% interval 5.4 to 5.9). Its range reads 2.2 cm shorter in 1 to 2 m waves and 3.4 cm shorter in 4 to 6 m waves, so the shift depends on sea state.",
+  "labels": {
+   "a": "A: original",
+   "b": "B: smoothed [1,2,1]/4"
+  }
+ },
+ {
+  "name": "edge_fit",
+  "title": "Two-point crossing against a straight line fitted to the edge",
+  "role": "test",
+  "finding": "On 11 held-out passes, the scatter of 5 km averages is lower in B by 7.3% (95% interval 6.6 to 8.0). Its range reads 1.3 cm shorter in 1 to 2 m waves and 1.7 cm shorter in 4 to 6 m waves. A supporting comparison: described, not tested.",
+  "labels": {
+   "a": "A: half-power crossing",
+   "b": "B: fitted edge"
+  }
+ },
+ {
+  "name": "first_peak",
+  "title": "Original against [1,2,1]/4, trusting the first peak",
+  "role": "test",
+  "finding": "On 11 held-out passes, the scatter of 5 km averages is lower in B by 17.1% (95% interval 16.1 to 18.1). Its range reads 2.0 cm shorter in 1 to 2 m waves and 8.1 cm longer in 4 to 6 m waves. A supporting comparison: described, not tested.",
+  "labels": {
+   "a": "A: original",
+   "b": "B: smoothed [1,2,1]/4"
+  }
+ },
+ {
+  "name": "five_gate",
+  "title": "Original echo against five-gate smoothing",
+  "role": "test",
+  "finding": "On 11 held-out passes, the scatter of 5 km averages is lower in B by 8.5% (95% interval 8.1 to 8.9). Its range reads 3.8 cm shorter in 1 to 2 m waves and 5.3 cm shorter in 4 to 6 m waves. A supporting comparison: described, not tested.",
+  "labels": {
+   "a": "A: original",
+   "b": "B: smoothed [1,4,6,4,1]/16"
+  }
+ }
+]

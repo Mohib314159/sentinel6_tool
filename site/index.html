@@ -40,6 +40,7 @@
     <p id="question" class="question"></p>
     <h1 id="finding" tabindex="-1">Loading the results</h1>
     <p id="choice"></p>
+    <p id="lengths"></p>
     <p id="others"></p>
   </section>
 
@@ -167,7 +168,8 @@
 <p>Smoothing lowers the peak, so the half-power point comes earlier and the range reads shorter. We separate two causes by averaging 64 aligned neighbouring echoes, which removes most of the speckle. What is left of the shift comes from the shape of the echo. The rest came from speckle, which makes the highest sample read too high. The split is approximate, because the echoes are aligned with the published range, which has noise of its own.</p>
 
 <h3>Rules set in advance</h3>
-<p>Settings and the decision rule were tuned on 8 development passes. The code refuses to download or run the 12 held-out passes until <a href="https://github.com/Mohib314159/sentinel6_tool/tree/claude/kind-cori-n92rr6/docs">the written rules</a> are committed.</p>
+<p>Settings and the decision rule were tuned on 8 development passes. <a href="https://github.com/Mohib314159/sentinel6_tool/blob/72a83929ce9d515d5b8f49427d0055ccbb7f3123/docs/PREREGISTRATION.md">The written rules</a> were committed and pushed (commit 72a8392) before the 12 held-out passes were downloaded, and the code refuses to run those passes with any other settings.</p>
+<p>A second program, written from the rules alone, repeated two of the four comparisons from the raw files and reached the same choices. It also showed that our written rules leave out some details that the code decides. <a href="https://github.com/Mohib314159/sentinel6_tool/blob/claude/kind-cori-n92rr6/docs/RESULTS.md">All numbers, what was left out, and that check</a>.</p>
 
 <h3>What this cannot show</h3>
 <ul>

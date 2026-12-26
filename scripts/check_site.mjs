@@ -148,6 +148,7 @@ async function everything(name, options, { pictures, only } = {}) {
   if (wire > 250_000) t.fault(`first load is ${wire} bytes, more than 250 kB`);
   // The reversal in another comparison has to be in plain sight, and its link has to work.
   const links = page.locator("#others button");
+  if (!(await page.locator("#lengths").innerText())) t.fault("nothing is said about other averaging lengths");
   if (!(await page.locator("#others").innerText())) t.fault("nothing is said about the other comparisons");
   if (await links.count()) {
     await links.first().click();

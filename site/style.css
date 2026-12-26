@@ -196,6 +196,7 @@ thead th { color: var(--soft); vertical-align: bottom; border-color: var(--rule)
 .three td, .three thead th:not(:first-child) { text-align: right; white-space: nowrap; }
 .three th, .three td { padding-right: 0; padding-left: 14px; }
 .three th:first-child { padding-left: 0; }
+.answer { display: inline-block; white-space: normal; max-width: 76px; }
 .scroll { overflow-x: auto; max-width: 100%; }
 .numbers summary, #details summary { cursor: pointer; width: max-content; max-width: 100%; }
 .numbers summary { color: var(--soft); font-size: 13px; padding: 2px 0; }

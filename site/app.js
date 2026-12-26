@@ -69,7 +69,21 @@ function showChoice(bundle) {
   $("choice").replaceChildren(
     `Choice at ${num(decision.km_at_reference, 1)} km (${num(row.records, 0)} records): `,
     h("strong", {}, row.measured.choice), `. ${decision.correlation_answer} ${decision.sensitivity_answer} `,
-    `The percentages are for windows of ${num(decision.window_km, 0)} km with a straight line taken out.`);
+    `The percentages are for windows of ${num(decision.window_km, 0)} km with a straight line taken out. `,
+    decision.passes_left_out.length
+      ? `Left out, ${num(decision.passes_left_out.length, 0)} of ${num(bundle.coverage.length, 0)} passes: ${
+        decision.passes_left_out.map((p) => `${p.pass} (${p.why.join(" and ")})`).join("; ")}.`
+      : "No pass is left out.");
+}
+
+/** Averaging lengths at which the measured blocks would pick something else. Exploratory. */
+function showLengths(bundle) {
+  const { decision } = bundle.observed;
+  const mine = choiceOf(bundle);
+  const other = decision.by_length.filter((r) => r.measured.choice !== mine);
+  $("lengths").textContent = other.length
+    ? `It depends on the averaging length. ${other.map((r) => `At ${num(r.km, 1)} km: ${r.measured.choice}`).join(". ")}. Lengths other than ${num(decision.km_at_reference, 1)} km are exploratory.`
+    : "Every other averaging length gives the same choice (exploratory).";
 }
 
 const choiceOf = (bundle) => bundle.observed.decision.by_length.find((r) => r.decides).measured.choice;
@@ -136,6 +150,7 @@ const openComparison = (name) => run(async (isCurrent) => {
   showQuestion(bundle);
   showFinding(bundle);
   showChoice(bundle);
+  showLengths(bundle);
   if (example) exampleButtons(bundle, example, openExample);
   showResults(bundle, openWorst);
   showAveraging(bundle);

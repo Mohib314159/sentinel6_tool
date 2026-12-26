@@ -105,3 +105,11 @@ The author reviewed the draft rules and the code and asked for eight points to b
 - **The tool now refuses held-out passes if code, settings or pass list have uncommitted changes.**
 - None of this changed a choice on development passes: B in `main`, `five_gate` and `edge_fit`, A in `first_peak`.
 - **Approved.** The author approved the rules after that clarification. `docs/PREREGISTRATION.md` is committed and pushed before any held-out echo is downloaded.
+
+## 2026-12-26: the held-out run
+
+- **Order of events.** Rules, code and settings pushed as `72a83929ce9d515d5b8f49427d0055ccbb7f3123` at 01:15:50 UTC. The 24 held-out files were downloaded from 01:15:58 to 01:16:18 UTC and all matched NASA's checksums. The four comparisons ran once after that.
+- **Run twice, same result.** The first run was stamped as modified, because its output folder lay untracked inside the repository. Code, settings and pass list were unchanged. To have a clean stamp we ran again from a fresh clone of the commit with its own installation. All four `content_sha256` are equal. The second copy is published.
+- **Nothing in the method changed after the results.** Changed afterwards, for display only: the page names the passes left out and why, states the choice at the other averaging lengths, links to the rules at the locked commit, and long answers wrap on phones.
+- **The choice at 32 records is on the first screen.** It is exploratory, but `main` has no clear winner there, and a reader should not have to look for that.
+- **A gap in our rules, found afterwards by an independent recalculation.** The written rules leave out details that the code decides: where the windows start after a time gap, which echoes count as neighbours, two extra product flags. The conclusions do not depend on them. The rules stay as they were and the list with the size of each effect is in `docs/RESULTS.md`.

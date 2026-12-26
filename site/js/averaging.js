@@ -253,7 +253,7 @@ function observedSide() {
     h("h3", {}, `Choice over the primary bands, ${range}`, row && !row.decides ? " (exploratory)" : null),
     table(["", "Gain", "Score, B minus A", "Choice"], KINDS.map(([q, text]) => [
       named(q, text), stacked(row?.[q].gain_percent), stacked(row?.[q].score_b_minus_a_cm, 3, " cm"),
-      row ? h("strong", {}, row[q].choice) : "no data",
+      row ? h("strong", { class: "answer" }, row[q].choice) : "no data",
     ]), { className: "three" }),
     row ? h("p", {}, `Choice without and with correlation: ${CORRELATION[row.correlation] ?? row.correlation}. `,
       row.decides ? "This length decides." : `Exploratory. Only ${count(decision.reference_records)} records (${num(decision.km_at_reference, 1)} km) decides.`) : null,

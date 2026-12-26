@@ -4,7 +4,20 @@ A small Python tool that compares two ways of processing the same Sentinel-6A ra
 
 **A** finds the half-power point on the rising edge of each echo. **B** does the same after a light [1,2,1]/4 smoothing across range gates. The question: at a fixed averaging distance along the track, is B more precise without shifting the range as the sea gets rougher, and does the answer change once you allow for neighbouring echoes being related?
 
-The 12 held-out passes have not been opened yet. The rules for them are in `docs/PREREGISTRATION.md`.
+## Result
+
+<!-- results: written by scripts/write_results.py -->
+On 11 held-out passes, B lowers the scatter of 5 km averages by 5.6% (95% interval 5.4 to 5.9). Its range reads 2.2 cm shorter in 1 to 2 m waves and 3.4 cm shorter in 4 to 6 m waves, so the shift depends on sea state.
+
+- **Choice at 4.9 km:** B. Allowing for correlation leaves the choice the same: B.
+- **Other comparisons:** A in `first_peak`, B in `five_gate`, B in `edge_fit`. The first-peak rule reverses the choice.
+- **At 9.8 km:** no clear choice (exploratory).
+- **Left out:** pass 147_133 (265 common echoes at 1 to 2 m, 300 needed and 0 windows at 1 to 2 m, 3 needed).
+
+Live page: <https://s6-retracking.onrender.com>. All numbers: [`docs/RESULTS.md`](docs/RESULTS.md).
+<!-- end of results -->
+
+The rules were fixed and pushed before the held-out echoes were downloaded ([`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md), commit `72a8392`).
 
 Independent student work. Not an ESA, EUMETSAT or NASA product, not mission validation, and not a model of Sentinel-6 Next Generation.
 
@@ -50,6 +63,8 @@ Two clean runs give the same `content_sha256` in `bundle.json`.
 
 | | |
 |---|---|
+| `docs/RESULTS.md` | Every held-out number, exclusions, reversals and limits |
+| `docs/WALKTHROUGH.md` | 60-second walkthrough, screen recording, ten questions, CV bullets |
 | `docs/PREREGISTRATION.md` | Rules fixed before the held-out echoes were downloaded |
 | `docs/research/` | Product conventions with document and section |
 | `docs/METHOD_*.md` | Retracker, delay test, statistics |
