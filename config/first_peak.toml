@@ -1,6 +1,6 @@
 extends = "base.toml"
 name = "first_peak"
-title = "Same as main, but trusting the first peak above half height"
+title = "Original against [1,2,1]/4, trusting the first peak"
 
 [retracker]
 peak_min_fraction = 0.5

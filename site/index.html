@@ -1,8 +1,177 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sentinel-6A echo retracking study</title>
-<p>This study is being built. There are no results to show yet.</p>
-<p>Source: <a href="https://github.com/Mohib314159/sentinel6_tool">github.com/Mohib314159/sentinel6_tool</a></p>
+<title>Sentinel-6A echo timing: two methods on the same echoes</title>
+<meta name="description" content="Range precision and sea-state shift of two ways to time the same Sentinel-6A radar echoes. Independent student work.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/plot.js">
+<link rel="modulepreload" href="js/echo.js">
+<link rel="modulepreload" href="js/results.js">
+<link rel="modulepreload" href="js/averaging.js">
+<link rel="modulepreload" href="js/details.js">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#finding">Skip to the finding</a>
+
+<header class="top">
+  <p class="name">Two ways to time the same Sentinel-6A radar echoes</p>
+  <div class="pick">
+    <label for="comparison">Comparison</label>
+    <select id="comparison" autocomplete="off"></select>
+    <span id="role" class="role"></span>
+  </div>
+  <nav aria-label="Project">
+    <a href="https://github.com/Mohib314159/sentinel6_tool">Code</a>
+    <button type="button" class="link" id="open-methods">Methods</button>
+  </nav>
+</header>
+
+<main id="main">
+  <p id="problem" class="problem" role="alert" hidden></p>
+  <noscript><p class="problem">This page draws its charts with JavaScript. The numbers are plain files: see data/index.json, and bundle.json and per_pass.csv in each folder it lists.</p></noscript>
+
+  <section class="finding" aria-labelledby="finding">
+    <p id="question" class="question"></p>
+    <h1 id="finding" tabindex="-1">Loading the results</h1>
+    <p id="choice"></p>
+    <p id="others"></p>
+  </section>
+
+  <section id="echo" aria-labelledby="echo-title">
+    <div class="head">
+      <h2 id="echo-title" tabindex="-1">One real echo</h2>
+      <span class="tag observed">Observed</span>
+      <div id="echo-pick" class="controls"></div>
+    </div>
+    <div class="pair">
+      <figure>
+        <div class="controls" id="echo-controls"></div>
+        <div class="plot tall" id="echo-plot"></div>
+        <div id="echo-numbers"></div>
+      </figure>
+      <figure>
+        <figcaption id="track-caption"></figcaption>
+        <div class="plot tall" id="track-plot"></div>
+        <div id="track-numbers"></div>
+      </figure>
+    </div>
+    <div class="facts" id="echo-facts"></div>
+  </section>
+
+  <section id="results" aria-labelledby="results-title">
+    <div class="head">
+      <h2 id="results-title">Range shift and range error</h2>
+      <span class="tag" id="results-tag"></span>
+      <div id="results-view" class="controls"></div>
+    </div>
+    <div class="split">
+      <figure>
+        <figcaption id="results-caption"></figcaption>
+        <div class="controls" id="results-controls"></div>
+        <div class="plot tall" id="results-plot"></div>
+        <div id="left">
+          <h3>What is left when speckle is averaged away</h3>
+          <p class="note" id="left-note"></p>
+          <div class="plot" id="left-plot"></div>
+        </div>
+        <div id="results-numbers"></div>
+      </figure>
+      <aside id="results-side"></aside>
+    </div>
+  </section>
+
+  <section id="averaging" aria-labelledby="averaging-title">
+    <div class="head">
+      <h2 id="averaging-title">Averaging along the track</h2>
+      <span class="tag" id="averaging-tag"></span>
+      <div id="averaging-source" class="controls"></div>
+    </div>
+    <div class="split even">
+      <figure>
+        <figcaption id="averaging-caption"></figcaption>
+        <div class="controls" id="averaging-controls"></div>
+        <div class="plot tall" id="averaging-plot"></div>
+        <div class="slider" id="averaging-slider"></div>
+        <div class="remarks" id="averaging-remarks"></div>
+        <div id="averaging-numbers"></div>
+      </figure>
+      <aside id="averaging-side"></aside>
+    </div>
+  </section>
+
+  <section id="details" aria-labelledby="details-title">
+    <h2 id="details-title">Passes, inputs and failures</h2>
+    <div id="details-body"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Independent student work, not an ESA, EUMETSAT or NASA product. <span id="attribution"></span></p>
+  <p id="fingerprint" class="mono"></p>
+</footer>
+
+<dialog id="methods" aria-labelledby="methods-title">
+  <div class="drawer-head">
+    <h2 id="methods-title">Methods</h2>
+    <button type="button" id="close-methods">Close</button>
+  </div>
+  <div id="methods-body">
+<p>Three kinds of evidence are kept apart. <b>Observed</b>: real echoes, where nobody knows the true range, so only the difference between A and B is measured. <b>Injected delay</b>: real echoes moved by a known amount. <b>Simulated</b>: made-up echoes and errors whose true answer is known.</p>
+
+<h3>From echo to range</h3>
+<p>range = tracker range + (gate − 256) × 0.1897 m. Gates count from 0. One gate is 1.2658 ns of two-way travel time, 1 / (2 × 395 MHz), and c/2 turns two-way time into one-way distance. A later gate is a longer range, and a longer range is a lower sea surface.</p>
+<p>The echo is sampled about 2.5 times more finely than the radar resolves (0.19 m against 0.47 m), so neighbouring gates are not independent. Sources: the product's own attributes and <a href="https://github.com/Mohib314159/sentinel6_tool/blob/claude/kind-cori-n92rr6/docs/research/L1B_CONVENTIONS.md">the convention notes, by document and section</a>. Every file is checked on loading by recomputing the product's simplest published epoch from the raw echo; a file that disagrees is refused.</p>
+
+<h3>The two configurations</h3>
+<ol>
+<li>Noise: mean power of gates 26 to 37, before the echo arrives.</li>
+<li>Peak: the highest sample, at least five noise scatters above the noise.</li>
+<li>Half power: halfway from noise to peak.</li>
+<li>Crossing: walk back from the peak to where the echo rises through half power, and join the two gates around it with a straight line.</li>
+</ol>
+<p>In the main comparison, A does this on the original echo. B first replaces each gate by a quarter of its left neighbour, half of itself and a quarter of its right neighbour. Nothing else differs. The other comparisons in the menu change one thing: stronger smoothing over five gates, the first peak above half height instead of the highest, or a straight line fitted to the edge instead of two gates. This is a simple edge finder, not the mission's physical retracker. Its half-power point also sits lower on the edge than the published epoch, so its range is shorter than the published range by a known definition gap.</p>
+
+<h3>Which echoes count</h3>
+<p>Open ocean, more than 20 km from land, no sea ice, wave height known. An echo without an answer stays in the count. Echoes are left out of the averages where the published range is unusable, is an outlier among its neighbours, or scatters by more than 30 cm around it (rain, slicks, ice edges), and where A's or B's own sea level is an outlier. A and B are then compared on the echoes that both kept.</p>
+<p>Wave height is the published value, smoothed over 21 records. It is measured from the same echo, so it is not independent of it.</p>
+
+<h3>Averaging</h3>
+<p>Sea level is altitude minus range minus mean sea surface, in windows of 256 records (about 78 km) with a straight line taken out. For averages of n neighbours we show three versions of one number, the standard deviation of the average:</p>
+<ul>
+<li>Unrelated neighbours: the single-echo variance divided by n, with a small correction because a line was taken out.</li>
+<li>With correlation: [n·γ(0) + 2·Σ (n − k)·γ(k)] / n², where γ(k) is the measured covariance of echoes k apart.</li>
+<li>Measured: the blocks actually averaged.</li>
+</ul>
+<p>The scatter contains real sea level as well as noise. The sea is the same in A and B, it is smooth over kilometres, and smoothing an echo cannot remove it. That is why the benefit in percent shrinks with distance, and why it depends on the window length. It does not mean that the noise of neighbouring echoes is correlated. We test that separately: the variance B removes, where the shared sea cancels, against what unrelated noise would give.</p>
+
+<h3>The choice</h3>
+<p>A constant offset between A and B can be calibrated out. The part that changes with sea state cannot, without a further correction. So switching to B is charged for it: score of B = √(scatter² + leftover shift²), score of A = its scatter. This is a cost of switching, not an error of B, because A has a sea-state shift of its own. We pick the lower score when the 95% interval over passes excludes zero, and otherwise say there is no clear choice.</p>
+<p>Each pass gives one number. Intervals describe the spread between passes, never between echoes.</p>
+
+<h3>Why smoothing moves the answer</h3>
+<p>Smoothing lowers the peak, so the half-power point comes earlier and the range reads shorter. We separate two causes by averaging 64 aligned neighbouring echoes, which removes most of the speckle. What is left of the shift comes from the shape of the echo. The rest came from speckle, which makes the highest sample read too high. The split is approximate, because the echoes are aligned with the published range, which has noise of its own.</p>
+
+<h3>Rules set in advance</h3>
+<p>Settings and the decision rule were tuned on 8 development passes. The code refuses to download or run the 12 held-out passes until <a href="https://github.com/Mohib314159/sentinel6_tool/tree/claude/kind-cori-n92rr6/docs">the written rules</a> are committed.</p>
+
+<h3>What this cannot show</h3>
+<ul>
+<li>Which of A or B is closer to the true range at sea.</li>
+<li>Instrument noise on its own, or a total sea-level uncertainty.</li>
+<li>Anything about the design of Sentinel-6 Next Generation.</li>
+</ul>
+
+<h3>Where the idea comes from</h3>
+<p>The structure (parameter sweeps, covariance, comparison with observations, passing a range error on to height) is borrowed from ESA's DPAAR study: <a href="https://ostst.aviso.altimetry.fr/fileadmin/user_upload/OSTST2025/Presentations/WKS2025-The_Sentinel-6_Next_Generation_Copernicus_Altimetry_Mission__Enhancing_Continuity__Performance_and_Observational_Capabilities.pdf">ESTEC presentation, slides 14 and 15</a>, and <a href="https://link.springer.com/chapter/10.1007/1345_2026_398">the DPAAR chapter, sections 2 and 3.1.1</a>, of which we have only seen excerpts. The algorithms are our own, and this does not reproduce their work. <a href="https://github.com/Mohib314159/sentinel6_tool/blob/claude/kind-cori-n92rr6/docs/SOURCES.md">What we took from each source</a>.</p>
+  </div>
+</dialog>
+
+<div id="tip" class="tip" hidden></div>
+</body>
 </html>

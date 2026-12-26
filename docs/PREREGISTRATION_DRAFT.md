@@ -15,7 +15,7 @@ All numbers live in `config/`. The tool runs held-out passes only for settings w
 | File | Role | Fingerprint |
 |---|---|---|
 | `config/main.toml` | The headline. Peak = highest sample. A: original, B: [1,2,1]/4 | `0aa5db0bde86f2d07e3fe9443a9745c52e91ad2e0478bce183ee4c8042413021` |
-| `config/first_peak.toml` | Supporting. Peak = first one above half of the highest. Printed beside the headline because it reversed the choice on development passes | `29156a4cb23f968396215ce4ecc84666afea86834a58c01dfcbc936363d1aac5` |
+| `config/first_peak.toml` | Supporting. Peak = first one above half of the highest. Printed beside the headline because it reversed the choice on development passes | `08f656f2545b24fb4fef31afc45893ec06c925302251e2cac20ccbb11cd42f09` |
 | `config/five_gate.toml` | Supporting. B: stronger smoothing, [1,4,6,4,1]/16 | `195ed5c153a98449b78613e6fb8aba3288c90cf6119832c493fae6857cd7f3e2` |
 | `config/edge_fit.toml` | Supporting. A second estimator: a fitted edge instead of a half-power crossing | `796094f52ee70cb4b43b50d8a7420a55c67f731bd5ea047065e48a09389e004f` |
 
