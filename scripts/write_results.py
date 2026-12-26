@@ -512,6 +512,12 @@ def independent_check(all_: dict[str, dict]) -> str:
             + "."
         )
     out.append(
+        "Only the row read from the rules is independent evidence. The other rows come from "
+        "`scripts/explain_independent_check.py`, which was written afterwards, with the tool's code "
+        "open, to explain the differences. A single choice can move a pass further from ours, because "
+        "the choices partly cancel. Only the last row tests agreement."
+    )
+    out.append(
         "The conclusions agree. The numbers agree closely only after the second program adopts choices "
         "that the tool makes and the written rules do not state. That is a gap in our rules. The code "
         "was committed together with them, so these choices were fixed beforehand, but nobody could "

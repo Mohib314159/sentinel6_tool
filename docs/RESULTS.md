@@ -200,6 +200,8 @@ Largest difference for any single pass, read as written: 0.34 (gain, %), 0.099 (
 
 Largest difference for any single pass, read as written: 1.4 (gain, %), 0.65 (excess, cm^2), 0.044 (growth, cm), 0.04 (score, cm). With every unwritten choice adopted: 5e-06 (gain, %), 8e-06 (excess, cm^2), 4e-06 (growth, cm), 5e-07 (score, cm).
 
+Only the row read from the rules is independent evidence. The other rows come from `scripts/explain_independent_check.py`, which was written afterwards, with the tool's code open, to explain the differences. A single choice can move a pass further from ours, because the choices partly cancel. Only the last row tests agreement.
+
 The conclusions agree. The numbers agree closely only after the second program adopts choices that the tool makes and the written rules do not state. That is a gap in our rules. The code was committed together with them, so these choices were fixed beforehand, but nobody could have known them from the text. The size of the scaling excess in a single pass is fragile: it can change sign with the place where the windows start.
 
 ## Reproduce it
