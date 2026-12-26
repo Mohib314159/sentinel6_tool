@@ -100,7 +100,8 @@ The author reviewed the draft rules and the code and asked for eight points to b
 - **The offset is fixed on development passes,** one per comparison, inside the settings and their fingerprint (`s6retrack calibrate`). The tool refuses an offset that belongs to other settings. The refitted offset is printed beside it and does not decide.
 - **Only Holm's test confirms.** The headline used plain 95% intervals. It now follows the corrected p-values, in `main` only. The choice is a separate rule and is never called significant.
 - **Missing values enter the predictions exactly.** With a fixed n the predicted scatter was 0.8% too low.
-- **The score uses the same echoes for scatter and shift.** This is slightly less kind to B (-0.0905 instead of -0.0931 cm in `main`). The growth of the shift keeps single echoes in their own band, because it is a statement about wave height.
+- **The score takes scatter and shift from the same windows.** Not from identical echoes: the shift averages every common echo in the windows, the measured scatter leaves out blocks with fewer than 12 of 16. That concerns 0.08% of the echoes and at most 0.0015 cm in `main`. The author asked for this to be said exactly; the calculation is unchanged. Using the windows is slightly less kind to B (-0.0905 instead of -0.0931 cm in `main`). The growth of the shift keeps single echoes in their own band, because it is a statement about wave height.
 - **All four comparisons stay,** including the one that reverses the choice.
 - **The tool now refuses held-out passes if code, settings or pass list have uncommitted changes.**
 - None of this changed a choice on development passes: B in `main`, `five_gate` and `edge_fit`, A in `first_peak`.
+- **Approved.** The author approved the rules after that clarification. `docs/PREREGISTRATION.md` is committed and pushed before any held-out echo is downloaded.

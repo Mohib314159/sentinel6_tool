@@ -74,7 +74,7 @@ This is an engineering rule, separate from the tests. It has no p-value and is n
     score A = scatter of A
     score B = sqrt(scatter of B squared + leftover shift squared)
 
-Scatter and shift use the same echoes, those in the windows of a band. The leftover shift is the mean B minus A of a band after the **fixed offset** from the table above has been taken out. That offset was estimated once, on development passes, for each comparison: the mean over passes and primary bands.
+Scatter and shift come from the same windows of a band, but not from identical echoes. The **shift** is the mean of B minus A over every common echo in those windows. The **measured scatter** uses only blocks with at least 12 of 16 common echoes, so echoes in emptier blocks count in the shift and not in the scatter. The leftover shift is that mean after the **fixed offset** from the table above has been taken out. That offset was estimated once, on development passes, for each comparison: the mean over passes and primary bands.
 
 We choose B if the 95% interval over passes of score B minus score A lies below zero, A if it lies above, otherwise "no clear choice". **Only 16 records decides.** The other lengths (1, 2, 4, 8, 32) are exploratory.
 
@@ -97,7 +97,7 @@ If any of these gives another choice, the page says so next to the choice.
 - The variance removed in cm squared, because the percentage depends on the window length.
 - Failures and lost echoes by band and configuration, the 95th percentile and median of the shift, and correlation along the track.
 - The largest relative gap between the covariance formula and directly averaged blocks.
-- How full the blocks are, and the share of averaged echoes that lie in the band of their window.
+- How full the blocks are, and the share of the windows' common echoes that lie in the band of their window.
 - The shift that is left in averages of 64 aligned echoes, which separates echo shape from speckle, approximately.
 - Known delays of 0, a quarter, a half and one gate in both directions on 100 clean echoes per band and pass.
 - Simulated echoes, tracks and errors. They use no mission data and are not held out.

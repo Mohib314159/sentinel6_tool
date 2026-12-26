@@ -20,8 +20,8 @@ Three separate lists. An item moves out of "unchecked" only when someone names t
 | 2026-12-25 | `docs/research/L1B_CONVENTIONS.md`, `check_ocog.py`, pass survey and selection | no |
 | 2026-12-25 | `delay.py`, `synthetic.py`, `passes.py`, `docs/METHOD_DELAY.md`, `docs/research/L2_CONVENTIONS.md`, `docs/research/LITERATURE_AND_DESIGN.md` | no |
 | 2026-12-25 | `averaging.py`, `estimators.py`, `experiment.py`, `recovery.py`, `simulated.py`, `stacking.py`, `bundle.py`, `config/`, `bench.py` | no |
-| 2026-12-25 | `docs/PREREGISTRATION_DRAFT.md`, `docs/SOURCES.md`, `docs/FAILURE.md` | no |
-| 2026-12-26 | Changes after the author's review: `averaging.py`, `metrics.ratio_of_means`, `simulated.scaling_test`, `bundle.decide`, `config.py`, `check_method_review.py`, `docs/PREREGISTRATION_DRAFT.md`. The author raised the eight points; the changes themselves are not yet checked | no |
+| 2026-12-25 | `docs/PREREGISTRATION.md`, `docs/SOURCES.md`, `docs/FAILURE.md` | no |
+| 2026-12-26 | Changes after the author's review: `averaging.py`, `metrics.ratio_of_means`, `simulated.scaling_test`, `bundle.decide`, `config.py`, `check_method_review.py`, `docs/PREREGISTRATION.md`. The author raised the eight points; the changes themselves are not yet checked | no |
 
 ## Checked, and how
 

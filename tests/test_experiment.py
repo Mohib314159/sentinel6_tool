@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from fixtures import CONFIG, fixture_pass
 
+from s6retrack.averaging import remove_line, window_rows
 from s6retrack.bundle import sides
 from s6retrack.experiment import (
     band_of,
@@ -141,3 +142,33 @@ def test_example_echoes_follow_their_rule(quiet):
     assert e["shift_cm"] == pytest.approx((e["b"]["range_m"] - side["range_m"]) * 100, abs=1e-5)
     lo, hi = e["track"]["records_from_echo"]
     assert (lo, hi) == (-60, 61) and len(e["track"]["level_a_cm"]) == 121
+
+
+def test_a_nearly_empty_block_counts_in_the_window_shift_but_not_in_the_scatter():
+    """Same windows, not identical echoes. This is the rule written in docs/PREREGISTRATION.md."""
+    data = fixture_pass(1)
+    data = dataclasses.replace(data, swh_m=np.full(data.time_s.size, 2.5))  # every window: 2 to 3 m
+    run = run_pair(data, *sides(CONFIG), CONFIG)
+    e, n = CONFIG["averaging"], CONFIG["averaging"]["reference"]
+    rows = window_rows(data.segments, e["window"])
+    common, shift = run["common"], run["shift_cm"]
+    first = rows[common[rows].mean(axis=1) >= 0.95][0]
+    common[first[:8]] = False  # 8 of 16 left in the first block, 12 needed
+    shift[first[8:n]] += 100.0  # what is left there is easy to recognise
+
+    band = reduce_pass(data, run, CONFIG)["bands"][2]
+    chosen = rows[common[rows].mean(axis=1) >= e["min_valid"]]
+    assert first[0] in chosen[:, 0]
+    used = common[chosen]
+    assert band["window_shift_mean_cm"] == pytest.approx(shift[chosen][used].mean())
+
+    blocks = used.reshape(len(chosen), -1, n).sum(axis=2)
+    full = blocks >= 0.75 * n
+    averaged = used & np.repeat(full, n, axis=1)
+    assert averaged.sum() < used.sum()
+    assert abs(shift[chosen][averaged].mean() - shift[chosen][used].mean()) > 0.01
+
+    level = remove_line(np.where(used, run["a"]["level_cm"][chosen], np.nan))
+    total = np.nansum(level.reshape(len(chosen), -1, n), axis=2)
+    by_hand = np.sqrt(np.mean((total[full] / blocks[full]) ** 2))
+    assert band["curves"]["a"]["measured"][e["records"].index(n)] == pytest.approx(by_hand)

@@ -290,9 +290,21 @@ the score in `main` from -0.0905 to -0.0904 cm, so eight passes pin the offset w
 
 Averages need 256 records in a row, so a window goes to the band of its median wave height. On
 development passes 89% of its echoes lie in that band. The score adds scatter and shift as if they
-belonged to the same averages, so both must come from the same echoes, those of the windows. With the
-shift taken from single echoes of the band instead, the score in `main` is -0.0931 instead of -0.0905
-cm. No choice changes in any comparison.
+belonged to the same averages, so both come from the same windows. With the shift taken from single
+echoes of the band instead, the score in `main` is -0.0931 instead of -0.0905 cm. No choice changes
+in any comparison.
+
+Same windows does not mean identical echoes:
+
+- the **shift** is the mean of B minus A over every common echo in the qualifying windows, each echo
+  with equal weight;
+- the **measured scatter** uses only blocks with at least 12 of 16 values, each block with equal
+  weight. Echoes in emptier blocks count in the shift, in the straight line and in the single-echo
+  variance, but not in the scatter of the averages.
+
+On development passes, in the four primary bands of `main`, 28 of 16,736 blocks are left out. They
+hold 218 of 263,791 common echoes (0.08%). Leaving these out of the shift as well would move no band
+of any pass by more than 0.0015 cm (0.008 cm in `first_peak`). The method keeps them in.
 
 The growth of the shift from calm to rough seas is a statement about wave height, so it uses single
 echoes, each in its own band. That also keeps the echoes outside complete windows.

@@ -4,7 +4,7 @@ A small Python tool that compares two ways of processing the same Sentinel-6A ra
 
 **A** finds the half-power point on the rising edge of each echo. **B** does the same after a light [1,2,1]/4 smoothing across range gates. The question: at a fixed averaging distance along the track, is B more precise without shifting the range as the sea gets rougher, and does the answer change once you allow for neighbouring echoes being related?
 
-The 12 held-out passes have not been opened yet. The rules for them are in `docs/PREREGISTRATION_DRAFT.md`.
+The 12 held-out passes have not been opened yet. The rules for them are in `docs/PREREGISTRATION.md`.
 
 Independent student work. Not an ESA, EUMETSAT or NASA product, not mission validation, and not a model of Sentinel-6 Next Generation.
 
@@ -50,7 +50,7 @@ Two clean runs give the same `content_sha256` in `bundle.json`.
 
 | | |
 |---|---|
-| `docs/PREREGISTRATION.md` | Rules fixed before the held-out echoes were downloaded (still a draft: `PREREGISTRATION_DRAFT.md`) |
+| `docs/PREREGISTRATION.md` | Rules fixed before the held-out echoes were downloaded |
 | `docs/research/` | Product conventions with document and section |
 | `docs/METHOD_*.md` | Retracker, delay test, statistics |
 | `docs/SOURCES.md` | What we took from the ESA documents |

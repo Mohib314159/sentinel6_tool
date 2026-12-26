@@ -324,7 +324,7 @@ def split_passes(passes: Sequence[Mapping], config: Mapping) -> tuple[dict, list
 def best_offset(used: Mapping[str, Sequence[Mapping]], config: Mapping) -> float:
     """The constant that is closest, in the least-squares sense, to all shifts of B against A.
 
-    Equal weight for every pass and primary band, over the echoes that enter the averages.
+    Equal weight for every pass and primary band, over all common echoes of the windows.
     """
     primary = config["bands"]["primary"]
     return float(np.mean([[r[k]["window_shift_mean_cm"] for k in primary] for r in used.values()]))
@@ -356,7 +356,9 @@ def decide(passes: Sequence[Mapping], config: Mapping) -> dict:
         score A = scatter of A
         score B = sqrt(scatter of B squared + leftover shift squared)
 
-    Scatter and shift use the same echoes. The leftover shift is what remains after the offset in
+    Scatter and shift come from the same windows, but not from identical echoes. The shift is the
+    mean over every common echo there. The measured scatter leaves out blocks with fewer than
+    three quarters of their echoes. The leftover shift is what remains after the offset in
     `config["calibration"]`, fixed beforehand on development passes, is taken out. It is the cost
     of switching from A to B with that offset and without a new sea-state correction. It is not
     B's error: A has its own sea-state shift, and nothing here says which is closer to the truth.

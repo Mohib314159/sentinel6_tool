@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from s6retrack import bundle, experiment
-from s6retrack.averaging import block_means, remove_line, window_rows
+from s6retrack.averaging import LEAST, block_means, remove_line, window_rows
 from s6retrack.config import load_config
 from s6retrack.metrics import PassLevel, student_t_interval
 from s6retrack.passes import load_pass
@@ -49,13 +49,26 @@ def job(task: tuple[dict, dict]) -> dict:
     middle[some] = np.nanmedian(swh[some], axis=1)
     band = experiment.band_of(middle, config["bands"]["edges_m"])
     share = {"published": [], "model": []}
+    blocks = np.zeros(4)  # left out, all, echoes in the blocks left out, all common echoes
+    moved = 0.0
     for k in config["bands"]["primary"]:
         chosen = rows[(run["common"][rows].mean(axis=1) >= e["min_valid"]) & (band == k)]
+        used, values = run["common"][chosen], run["shift_cm"][chosen]
+        count = used.reshape(len(used), -1, e["reference"]).sum(axis=2)
+        out = count < LEAST * e["reference"]
+        averaged = used & ~np.repeat(out, e["reference"], axis=1)
+        blocks += [out.sum(), out.size, count[out].sum(), used.sum()]
+        moved = max(moved, abs(values[averaged].mean() - values[used].mean()))
         # Both in height, not range: a longer range is a lower sea level.
         a, b = (np.where(run["common"], run[s]["level_cm"], np.nan)[chosen] for s in ("a", "b"))
         for name, h in (("published", data.swh_m), ("model", data.swh_model_m)):
             share[name].append(wave_part(a, b - a, h[chosen], e["reference"]))
-    return {"reduced": reduced, "waves": {k: float(np.mean(v)) for k, v in share.items()}}
+    return {
+        "reduced": reduced,
+        "blocks": blocks,
+        "moved": moved,
+        "waves": {k: float(np.mean(v)) for k, v in share.items()},
+    }
 
 
 def show(name: str, values) -> None:
@@ -94,6 +107,15 @@ def main() -> int:
     )
     show("unrelated-noise variance, actual counts over fixed n", (shrink / fixed).mean(1))
 
+    left, every, inside, common = sum(d["blocks"] for d in done)
+    print(f"  blocks too empty to count                                  {left:.0f} of {every:.0f}")
+    print(
+        f"  common echoes in them, in the shift but not the scatter    {inside:.0f} of {common:.0f}"
+    )
+    print(
+        f"  largest change of a band's shift without them, cm          {max(d['moved'] for d in done):.4f}"
+    )
+
     print("Scaling of the removed variance, cm^2")
     top = each(lambda b: bundle.variance_change(b["curves"], at)).mean(1)
     base = (each(lambda b: bundle.variance_change(b["curves"], 0)) * shrink).mean(1)
@@ -115,7 +137,7 @@ def main() -> int:
     print("Support of the shift, and the offset, cm")
     own, matched = each(lambda b: b["shift_mean_cm"]), each(lambda b: b["window_shift_mean_cm"])
     print(
-        f"  share of averaged echoes inside their window's band        {each(lambda b: b['window_share_in_band']).mean():.3f}"
+        f"  share of common echoes inside their window's band          {each(lambda b: b['window_share_in_band']).mean():.3f}"
     )
     print(
         f"  largest gap between the two shifts, any pass and band      {np.abs(own - matched).max():.3f}"
@@ -123,9 +145,9 @@ def main() -> int:
     a, b_ = (each(lambda b, s=s: b["curves"][s]["measured"][at]) for s in ("a", "b"))
     left_one_out = np.array([[np.delete(matched, i, 0).mean()] for i in range(len(matched))])
     for name, shift, offset in (
-        ("score, offset from all passes, matched echoes", matched, matched.mean()),
-        ("score, offset from the other passes, matched echoes", matched, left_one_out),
-        ("score, offset from all passes, echoes of the band", own, matched.mean()),
+        ("score, offset from all passes, shift over the windows", matched, matched.mean()),
+        ("score, offset from the other passes, shift over the windows", matched, left_one_out),
+        ("score, offset from all passes, shift over the band", own, matched.mean()),
     ):
         show(name, (np.hypot(b_, shift - offset) - a).mean(1))
     return 0

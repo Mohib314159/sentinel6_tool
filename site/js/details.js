@@ -111,7 +111,7 @@ function sensitivity(bundle) {
         ...["measured", "independent", "correlated"].map((q) => r[q]?.choice ?? "no data")]),
       { className: "wordy" })),
     h("p", { class: "note" }, "This is a rule for picking one option, not a significance test. A choice is made when the whole 95% interval over passes is on one side of zero. ",
-      `Windows are sorted by their median wave height: ${num(100 * offset.share_of_echoes_in_band.mean, 0)}% of the averaged echoes lie in the band of their window. All rows but the third use the shift of exactly those echoes.`),
+      `Windows are sorted by their median wave height: ${num(100 * offset.share_of_echoes_in_band.mean, 0)}% of the common echoes in the windows lie in the band of their window. All rows but the third average the shift over every common echo in the windows, also those in blocks too empty to count in the measured scatter.`),
   ];
 }
 

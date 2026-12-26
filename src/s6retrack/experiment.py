@@ -166,8 +166,9 @@ def _band_row(data: PassData, run: dict, rows: NDArray, rows_band: NDArray, cfg,
     n_values, need = e["records"], e["min_windows"]
     chosen = _windows(common, rows, rows_band, e, k)
     row["windows"] = len(chosen)
-    # The shift over exactly the echoes that enter the averages, for the switching score. A
-    # window belongs to the band of its median wave height, so some of its echoes lie outside.
+    # The shift for the switching score: over every common echo of the qualifying windows, also
+    # those in blocks that are too empty to enter the measured scatter. A window belongs to the
+    # band of its median wave height, so some of its echoes lie outside that band.
     used = common[chosen]
     row["window_shift_mean_cm"] = float(shift[chosen][used].mean()) if used.any() else None
     row["window_share_in_band"] = float(inside[chosen][used].mean()) if used.any() else None
